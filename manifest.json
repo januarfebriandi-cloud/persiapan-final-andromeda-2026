@@ -1,0 +1,33 @@
+{
+  "name": "Persiapan Final Andromeda 2026",
+  "short_name": "Andromeda 2026",
+  "description": "Aplikasi Persiapan Final Olimpiade Andromeda 2026 untuk SD (Matematika, Sains, IPS, dan Bahasa Inggris): 1.225 soal dalam 40 kategori, Simulasi Lembar Jawab Silang stylus, Lab 3D Sains interaktif, dan latihan harian berjarak.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F6F4FF",
+  "theme_color": "#14123F",
+  "lang": "id",
+  "categories": ["education", "kids"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
