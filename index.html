@@ -843,7 +843,7 @@ footer{
   <main id="app" tabindex="-1"></main>
   <footer>
     <div class="footer-brand">🏆 Persiapan Final Andromeda 2026 · Edisi Premium</div>
-    <div>Latihan olimpiade Matematika, Sains, IPS, dan Bahasa Inggris SD (1.225 soal dalam 40 kategori + 10 Lab 3D Sains + Simulasi Lembar Jawab Silang). Berkas soal Sains dan IPS tidak memuat kunci jawaban, jadi kuncinya disusun dari penilaian tutor dan perlu dicek ulang dengan kunci resmi panitia. Kunci English dan Matematika mengikuti berkas yang dilampirkan. Seluruh progres tersimpan otomatis di perangkat ini.</div>
+    <div>Latihan olimpiade Matematika, Sains, IPS, dan Bahasa Inggris SD (1.225 soal dalam 40 kategori + 20 Lab 3D Sains &amp; Matematika + Simulasi Lembar Jawab Silang). Berkas soal Sains dan IPS tidak memuat kunci jawaban, jadi kuncinya disusun dari penilaian tutor dan perlu dicek ulang dengan kunci resmi panitia. Kunci English dan Matematika mengikuti berkas yang dilampirkan. Seluruh progres tersimpan otomatis di perangkat ini.</div>
   </footer>
 </div>
 <button type="button" class="fab-top" id="fab-top" aria-label="Kembali ke atas" title="Kembali ke atas"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -1568,7 +1568,7 @@ function calcStudyStats(){
 function homeView(){
   var ms=masteredAll(), T=gTotal(), pct=T?Math.round(ms/T*100):0, st=calcStudyStats();
   var h='<section class="hero"><div><div class="andromeda-eyebrow"><span class="dot"></span>Persiapan Final Andromeda 2026</div><h1>Siap Juara Final Andromeda</h1>'+
-   '<p class="lead">'+T.toLocaleString('id-ID')+' soal Matematika, Sains, IPS, dan Bahasa Inggris dalam '+CATS.length+' kategori. Lengkap dengan Simulasi Lembar Jawab Silang &amp; 10 Lab 3D Sains interaktif.</p>'+
+   '<p class="lead">'+T.toLocaleString('id-ID')+' soal Matematika, Sains, IPS, dan Bahasa Inggris dalam '+CATS.length+' kategori. Lengkap dengan Simulasi Lembar Jawab Silang &amp; 20 Lab 3D Sains &amp; Matematika interaktif.</p>'+
    '<div class="hero-stats"><div class="hstat"><span class="hs-ic">🔥</span><span>Streak <b>'+st.streak+'</b> hari</span></div>'+
    '<div class="hstat"><span class="hs-ic">🎯</span><span>Akurasi <b>'+(st.acc!=null?st.acc+'%':'—')+'</b></span></div>'+
    '<div class="hstat"><span class="hs-ic">🏆</span><span><b>'+st.sessions+'</b> sesi selesai</span></div></div></div>'+
@@ -3397,15 +3397,771 @@ var LAB=(function(){
       text:function(){ if(s.t<1.8) return '<b>Gaya</b> adalah dorongan atau tarikan. Tekan <b>Dorong!</b>, lalu bandingkan jaraknya dengan percobaan lain.'; return {rp:'Dorongan <b>pelan</b> membuat kotak bergerak <b>dekat</b>. Coba dorong lebih kuat.',rk:'Dorongan <b>kuat</b> membuat kotak bergerak <b>lebih jauh</b>. Makin besar gaya, makin jauh benda bergerak.',bp:'Lemari <b>berat</b>, jadi dorongan pelan <b>tidak cukup</b> untuk menggerakkannya.',bk:'Lemari akhirnya bergerak, tetapi hanya sedikit. Benda <b>berat</b> butuh <b>gaya lebih besar</b> daripada benda ringan.'}[s.k]; } };
   };
 
+
+  /* ==========================================================================
+     LAB 3D MATEMATIKA SUPER PREMIUM — 10 KATEGORI (19 PERCOBAAN INTERAKTIF)
+     ========================================================================== */
+  function spellID(n){
+    n=Math.max(0,Math.min(999,Math.round(n)));
+    var U=['nol','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
+    if(n<12) return U[n];
+    if(n<20) return U[n-10]+' belas';
+    if(n<100){ var p=Math.floor(n/10), s=n%10; return U[p]+' puluh'+(s?' '+U[s]:''); }
+    var r=Math.floor(n/100), rem=n%100;
+    return (r===1?'seratus':U[r]+' ratus')+(rem?' '+spellID(rem):'');
+  }
+  function makeBaseBlock(kind){
+    /* kind: 'h' (100-flat), 't' (10-rod), 'u' (1-cube) */
+    if(kind==='h'){
+      var g=new T.Group();
+      g.add(mesh(new T.BoxGeometry(.72,.72,.08),M(0x3b82f6,{r:.32,m:.08}),0,0,0));
+      var gr=M(0x1d4ed8,{r:.5});
+      for(var i=-4;i<=4;i++){
+        g.add(mesh(new T.BoxGeometry(.73,.008,.086),gr,0,i*.072,0,false));
+        g.add(mesh(new T.BoxGeometry(.008,.73,.086),gr,i*.072,0,0,false));
+      }
+      return g;
+    }
+    if(kind==='t'){
+      var g2=new T.Group();
+      g2.add(mesh(new T.BoxGeometry(.11,.72,.11),M(0xffb400,{r:.3,m:.1}),0,0,0));
+      var g2m=M(0xb45309,{r:.5});
+      for(var j=-4;j<=4;j++) g2.add(mesh(new T.BoxGeometry(.116,.008,.116),g2m,0,j*.072,0,false));
+      return g2;
+    }
+    return mesh(new T.BoxGeometry(.11,.11,.11),M(0x10b981,{r:.28,m:.08}),0,0,0);
+  }
+  function clearGroup(gr){ while(gr.children.length) gr.remove(gr.children[0]); }
+
+  var ST_M={};
+
+  /* --- 501A: Baca Lambang & Nama Bilangan --- */
+  ST_M.m_baca=function(g){
+    var presets={p57:57,p115:115,p245:245,p308:308,p519:519};
+    var LBL={p57:'57',p115:'115 (belas)',p245:'245',p308:'308 (nol puluhan)',p519:'519'};
+    g.add(mesh(new T.BoxGeometry(4.6,.12,2.2),M(0xf1effa,{r:.7}),0,.06,0));
+    [-1.45,0,1.45].forEach(function(x,idx){
+      var col=[0x3b82f6,0xffb400,0x10b981][idx];
+      g.add(mesh(new T.BoxGeometry(1.25,.08,1.5),M(col,{r:.45,op:.25}),x,.16,.1));
+    });
+    var blocks=new T.Group(); g.add(blocks);
+    var bigNum=fixedLabel('115','#14123F','#FFD452'); bigNum.position.set(0,1.82,-.55); g.add(bigNum);
+    var wordLbl=fixedLabel('seratus lima belas','#5B46FF','#FFFFFF'); wordLbl.position.set(0,1.38,-.55); g.add(wordLbl);
+    var s={n:115,k:'p115',pop:0};
+    function rebuild(){
+      clearGroup(blocks);
+      var h=Math.floor(s.n/100), t=Math.floor((s.n%100)/10), u=s.n%10;
+      for(var i=0;i<h;i++){ var b=makeBaseBlock('h'); b.position.set(-1.45,.58,-.35+i*.15); blocks.add(b); }
+      for(var j=0;j<t;j++){ var r=makeBaseBlock('t'); r.position.set(-.45+(j%5)*.22,.58,j<5?-.18:.24); blocks.add(r); }
+      for(var k=0;k<u;k++){ var c=makeBaseBlock('u'); c.position.set(1.12+(k%3)*.22,.26+Math.floor(k/3)*.16,.15); blocks.add(c); }
+      swapLabel(bigNum,String(s.n),'#14123F','#FFD452',.18);
+      swapLabel(wordLbl,spellID(s.n),'#5B46FF','#FFFFFF',.115);
+      s.pop=1;
+    }
+    var api={
+      cam:{p:[0,2.2,4.9],t:[0,.75,0]},
+      pick:Object.keys(presets), pickTitle:'contoh bilangan', pickLabel:function(k){return LBL[k];},
+      sel:function(k){ api._sel=k; s.k=k; s.n=presets[k]; rebuild(); },
+      btns:function(){ return [
+        ['+100',function(){ s.n=(s.n+100)%1000; if(s.n===0)s.n=100; SND.play('kaca',.2); rebuild(); }],
+        ['+10',function(){ s.n=(s.n+10)%1000; SND.play('kaca',.2); rebuild(); }],
+        ['+1',function(){ s.n=(s.n+1)%1000; SND.play('kaca',.2); rebuild(); }],
+        ['🎲 Acak',function(){ s.n=11+Math.floor(Math.random()*588); SND.play('buk',.25); rebuild(); }]
+      ]; },
+      update:function(dt){ s.pop=toward(s.pop,0,dt*4); blocks.scale.setScalar(1+Math.sin(s.pop*Math.PI)*.06); },
+      tags:function(){
+        var h=Math.floor(s.n/100), t=Math.floor((s.n%100)/10), u=s.n%10;
+        var out=[['Lambang: '+s.n,'ok']];
+        if(h) out.push([h+' ratusan','info']);
+        if(t) out.push([t+' puluhan','info']);
+        if(u||s.n===0) out.push([u+' satuan','info']);
+        if(s.n%100>=11&&s.n%100<=19) out.push(['Hati-hati: akhiran "belas"!','no']);
+        return out;
+      },
+      text:function(){
+        var extra=(s.n%100>=11&&s.n%100<=19)?' Perhatikan <b>'+(s.n%100)+'</b> dibaca dengan kata <b>belas</b>, bukan puluh!':(Math.floor((s.n%100)/10)===0&&s.n>=100&&s.n%10>0)?' Angka <b>0</b> di puluhan tidak dibaca, jadi langsung ke satuan.':'';
+        return 'Bilangan <b>'+s.n+'</b> dibaca <b>"'+spellID(s.n)+'"</b>.'+extra+' Coba tekan tombol <b>+100</b>, <b>+10</b>, atau <b>+1</b> untuk melihat baloknya berubah!';
+      }
+    };
+    return api;
+  };
+
+  /* --- 502A: Rumah Nilai Tempat (Bongkar & Uraikan) --- */
+  ST_M.m_tempat=function(g){
+    var P={n473:473,n205:205,n340:340,n582:582,n156:156};
+    g.add(mesh(new T.BoxGeometry(5.2,.1,2.2),M(0xeae6fa,{r:.75}),0,.05,0));
+    var pods=[], pCols=[0x2f80ed,0xffb400,0x10b981], pNames=['RATUSAN','PULUHAN','SATUAN'];
+    var lbls=[], valLbls=[];
+    for(var i=0;i<3;i++){
+      var p=new T.Group();
+      p.add(mesh(new T.BoxGeometry(1.3,.22,1.5),M(pCols[i],{r:.4}),0,.16,0));
+      var l=fixedLabel(pNames[i],'#14123F','#FFFFFF'); l.position.set(0,.28,.88); p.add(l);
+      var vl=fixedLabel('0',i===1?'#FFB400':i===0?'#2F80ED':'#10B981',i===1?'#14123F':'#FFFFFF'); vl.position.set(0,1.55,0); p.add(vl);
+      g.add(p); pods.push(p); lbls.push(l); valLbls.push(vl);
+    }
+    var eqLbl=fixedLabel('473 = 400 + 70 + 3','#14123F','#FFD452'); eqLbl.position.set(0,2.1,-.4); g.add(eqLbl);
+    var s={n:473,split:0,sp:0,shuf:false,order:[0,1,2]};
+    function fillPods(){
+      var h=Math.floor(s.n/100), t=Math.floor((s.n%100)/10), u=s.n%10;
+      var vals=[h*100,t*10,u];
+      pods.forEach(function(p,idx){
+        while(p.children.length>3) p.remove(p.children[p.children.length-1]);
+        if(idx===0){ for(var a=0;a<h;a++){ var b=makeBaseBlock('h'); b.position.set(0,.65,-.3+a*.14); p.add(b); } }
+        if(idx===1){ for(var b2=0;b2<t;b2++){ var r=makeBaseBlock('t'); r.position.set(-.44+(b2%5)*.22,.65,b2<5?-.18:.2); p.add(r); } }
+        if(idx===2){ for(var c=0;c<u;c++){ var cu=makeBaseBlock('u'); cu.position.set(-.26+(c%3)*.26,.34+Math.floor(c/3)*.15,0); p.add(cu); } }
+        swapLabel(valLbls[idx],String(vals[idx]),idx===1?'#FFB400':idx===0?'#2F80ED':'#10B981',idx===1?'#14123F':'#FFFFFF',.14);
+      });
+      swapLabel(eqLbl,s.n+' = '+(h*100)+' + '+(t*10)+' + '+u,'#14123F','#FFD452',.14);
+    }
+    var api={
+      cam:{p:[0,2.3,5.2],t:[0,.85,0]},
+      pick:Object.keys(P), pickTitle:'bilangan', pickLabel:function(k){return String(P[k]);},
+      sel:function(k){ api._sel=k; s.n=P[k]; s.split=0; s.order=[0,1,2]; s.shuf=false; fillPods(); },
+      btns:function(){ return [
+        [s.split?'🧲 Satukan kembali':'💥 Bongkar nilai tempat',function(){ s.split=s.split?0:1; SND.play('kaca',.25); }],
+        [s.shuf?'✅ Susun rapi (R–P–S)':'🔀 Uji jebakan urutan acak',function(){ s.shuf=!s.shuf; s.order=s.shuf?[2,0,1]:[0,1,2]; SND.play('buk',.25); }]
+      ]; },
+      update:function(dt){
+        s.sp=toward(s.sp,s.split,dt*3.5);
+        var spread=1.48+s.sp*.45;
+        pods.forEach(function(p,idx){
+          var slot=s.order.indexOf(idx);
+          var tx=(slot-1)*spread;
+          p.position.x=lerp(p.position.x,tx,clamp(dt*7,0,1));
+        });
+      },
+      tags:function(){
+        var h=Math.floor(s.n/100), t=Math.floor((s.n%100)/10), u=s.n%10;
+        return [[h+' ratusan = '+(h*100),'ok'],[t+' puluhan = '+(t*10),'info'],[u+' satuan = '+u,'info']];
+      },
+      text:function(){
+        var h=Math.floor(s.n/100), t=Math.floor((s.n%100)/10), u=s.n%10;
+        if(s.shuf) return '<b>Hati-hati jebakan!</b> Meskipun urutannya diacak (<b>'+u+' satuan, '+h+' ratusan, '+t+' puluhan</b>), saat menulis bilangan tetap disusun <b>Ratusan → Puluhan → Satuan = '+s.n+'</b>!';
+        return '<b>'+s.n+'</b> terdiri dari <b>'+h+' ratusan ('+(h*100)+')</b>, <b>'+t+' puluhan ('+(t*10)+')</b>, dan <b>'+u+' satuan ('+u+')</b>. Tekan <b>Bongkar</b> atau coba <b>Uji jebakan urutan acak</b>!';
+      }
+    };
+    return api;
+  };
+
+  /* --- 502B: Ikat Pensil (Puluhan & Satuan) --- */
+  ST_M.m_ikat=function(g){
+    g.add(mesh(new T.BoxGeometry(4.8,.08,2.2),M(0xf5e8d6,{r:.8}),0,.04,0));
+    var grp=new T.Group(); g.add(grp);
+    var lbl=fixedLabel('5 puluhan + 6 satuan = 56','#14123F','#FFD452'); lbl.position.set(0,1.7,-.3); g.add(lbl);
+    var s={p:5,u:6};
+    function pencil(col){
+      var o=new T.Group();
+      o.add(mesh(new T.CylinderGeometry(.032,.032,.68,8),M(col,{r:.45}),0,.34,0));
+      o.add(mesh(new T.ConeGeometry(.032,.12,8),M(0xf3d5b5,{r:.7}),0,.74,0));
+      o.add(mesh(new T.ConeGeometry(.012,.04,8),M(0x1f2937,{r:.4}),0,.81,0));
+      return o;
+    }
+    function bundle(){
+      var b=new T.Group();
+      var cols=[0xf59e0b,0xef4444,0x3b82f6,0x10b981,0x8b5cf6];
+      for(var i=0;i<10;i++){
+        var ang=i*Math.PI*2/10, r=i===0?0:.085;
+        var p=pencil(cols[i%cols.length]); p.position.set(Math.cos(ang)*r,0,Math.sin(ang)*r); b.add(p);
+      }
+      var band=mesh(new T.TorusGeometry(.12,.02,8,20),M(0xe11d48,{r:.4}),0,.35,0); band.rotation.x=Math.PI/2; b.add(band);
+      return b;
+    }
+    function rebuild(){
+      clearGroup(grp);
+      for(var i=0;i<s.p;i++){ var b=bundle(); b.position.set(-1.85+(i%5)*.45,.08,i<5?-.22:.28); grp.add(b); }
+      for(var j=0;j<s.u;j++){ var p=pencil(0x10b981); p.position.set(.65+(j%5)*.22,.08,j<5?-.18:.24); grp.add(p); }
+      swapLabel(lbl,s.p+' ikat (×10) + '+s.u+' lepas = '+(s.p*10+s.u),'#14123F','#FFD452',.13);
+    }
+    rebuild();
+    return {
+      cam:{p:[0,2.2,4.5],t:[0,.55,0]},
+      btns:function(){ return [
+        ['+1 Ikat (10)',function(){ s.p=Math.min(9,s.p+1); SND.play('kaca',.2); rebuild(); }],
+        ['-1 Ikat',function(){ s.p=Math.max(0,s.p-1); SND.play('buk',.2); rebuild(); }],
+        ['+1 Pensil',function(){ s.u=Math.min(9,s.u+1); SND.play('kaca',.2); rebuild(); }],
+        ['-1 Pensil',function(){ s.u=Math.max(0,s.u-1); SND.play('buk',.2); rebuild(); }]
+      ]; },
+      update:function(){},
+      tags:function(){ return [[s.p+' ikat = '+(s.p*10),'ok'],[s.u+' pensil lepas = '+s.u,'info'],['Total: '+(s.p*10+s.u),'ok']]; },
+      text:function(){ return 'Setiap <b>1 ikat berisi 10 pensil</b> (= 1 puluhan). Jadi <b>'+s.p+' ikat</b> dan <b>'+s.u+' pensil lepas</b> berjumlah <b>'+(s.p*10)+' + '+s.u+' = '+(s.p*10+s.u)+'</b> pensil.'; }
+    };
+  };
+
+  /* --- 503A: Timbangan Bandingkan Bilangan (<, =, >) --- */
+  ST_M.m_timbang=function(g){
+    var PAIRS={a:[148,184,'148 vs 184'],b:[205,199,'205 vs 199'],c:[320,320,'320 vs 320'],d:[76,67,'76 vs 67'],e:[412,421,'412 vs 421']};
+    g.add(mesh(new T.CylinderGeometry(.35,.45,.15,24),M(0x14123f,{r:.4}),0,.08,0));
+    g.add(mesh(new T.CylinderGeometry(.08,.11,1.35,16),M(0xffb400,{m:.4,r:.3}),0,.75,0));
+    var beam=new T.Group(); beam.position.set(0,1.42,0); g.add(beam);
+    beam.add(mesh(new T.BoxGeometry(3.4,.1,.14),M(0xffb400,{m:.4,r:.3}),0,0,0));
+    var panL=new T.Group(); panL.position.set(-1.5,-.45,0); beam.add(panL);
+    var panR=new T.Group(); panR.position.set(1.5,-.45,0); beam.add(panR);
+    [panL,panR].forEach(function(p){
+      p.add(mesh(new T.CylinderGeometry(.55,.45,.08,24),M(0x5b46ff,{r:.35}),0,0,0));
+      p.add(mesh(new T.CylinderGeometry(.02,.02,.45,8),M(0xcbd5e1,{m:.5}),0,.22,0));
+    });
+    var boxL=mesh(new T.BoxGeometry(.65,.5,.65),M(0x2f80ed,{r:.35}),0,.3,0); panL.add(boxL);
+    var boxR=mesh(new T.BoxGeometry(.65,.5,.65),M(0xec4899,{r:.35}),0,.3,0); panR.add(boxR);
+    var lL=fixedLabel('148','#2F80ED','#fff'); lL.position.set(0,.85,0); panL.add(lL);
+    var lR=fixedLabel('184','#EC4899','#fff'); lR.position.set(0,.85,0); panR.add(lR);
+    var sym=fixedLabel('?','#14123F','#FFD452'); sym.position.set(0,2.05,0); g.add(sym);
+    var s={k:'a',go:0,ang:0};
+    var api={
+      cam:{p:[0,2.1,5.1],t:[0,1.0,0]},
+      pick:Object.keys(PAIRS), pickTitle:'pasangan bilangan', pickLabel:function(k){return PAIRS[k][2];},
+      sel:function(k){
+        api._sel=k; s.k=k; s.go=0;
+        var a=PAIRS[k][0], b=PAIRS[k][1];
+        boxL.scale.y=clamp(a/250,.45,1.6); boxL.position.y=.04+boxL.scale.y*.25;
+        boxR.scale.y=clamp(b/250,.45,1.6); boxR.position.y=.04+boxR.scale.y*.25;
+        swapLabel(lL,String(a),'#2F80ED','#fff',.15);
+        swapLabel(lR,String(b),'#EC4899','#fff',.15);
+        swapLabel(sym,'?','#14123F','#FFD452',.18);
+      },
+      btns:function(){ return [[s.go?'↺ Reset timbangan':'⚖️ Bandingkan sekarang!',function(){
+        s.go=s.go?0:1;
+        var a=PAIRS[s.k][0], b=PAIRS[s.k][1];
+        swapLabel(sym,s.go?(a>b?'>':a<b?'<':'='):'?','#14123F','#FFD452',.2);
+        SND.play('kaca',.25);
+      }]]; },
+      update:function(dt){
+        var a=PAIRS[s.k][0], b=PAIRS[s.k][1];
+        var target=s.go?(a>b?.26:a<b?-.26:0):0;
+        s.ang=lerp(s.ang,target,clamp(dt*5,0,1));
+        beam.rotation.z=s.ang; panL.rotation.z=-s.ang; panR.rotation.z=-s.ang;
+      },
+      tags:function(){
+        if(!s.go) return [['Mana yang lebih besar?','info']];
+        var a=PAIRS[s.k][0], b=PAIRS[s.k][1];
+        return a>b?[[a+' > '+b,'ok'],['Lebih besar dari','info']]:a<b?[[a+' < '+b,'ok'],['Lebih kecil dari','info']]:[[a+' = '+b,'ok'],['Sama besar','info']];
+      },
+      text:function(){
+        var a=PAIRS[s.k][0], b=PAIRS[s.k][1];
+        if(!s.go) return 'Bandingkan dari angka paling depan (ratusan, lalu puluhan, lalu satuan): <b>'+a+'</b> dan <b>'+b+'</b>. Tekan <b>Bandingkan sekarang!</b>';
+        var symTxt=a>b?'lebih besar dari (>)':a<b?'lebih kecil dari (<)':'sama dengan (=)';
+        return '<b>'+a+' '+symTxt+' '+b+'</b>. Ingat: mulut tanda <b>&lt;</b> atau <b>&gt;</b> selalu terbuka ke arah bilangan yang <b>lebih besar</b>!';
+      }
+    };
+    return api;
+  };
+
+  /* --- 503B: Tangga Urutan Bilangan --- */
+  ST_M.m_urut=function(g){
+    g.add(mesh(new T.BoxGeometry(5.2,.1,1.6),M(0xeae6fa,{r:.7}),0,.05,0));
+    var nums=[145,89,230,112,195], cols=[0xef4444,0xf59e0b,0x10b981,0x3b82f6,0x8b5cf6];
+    var bars=nums.map(function(n,i){
+      var o=new T.Group(), h=n/120;
+      o.add(mesh(new T.BoxGeometry(.62,h,.62),M(cols[i],{r:.35}),0,h/2+.1,0));
+      var l=fixedLabel(String(n),'#14123F','#fff'); l.position.set(0,h+.4,0); o.add(l);
+      o.position.x=(i-2)*.95; g.add(o);
+      return {n:n,o:o,tx:(i-2)*.95};
+    });
+    var s={mode:'acak'};
+    function arrange(mode){
+      s.mode=mode;
+      var sorted=bars.slice();
+      if(mode==='naik') sorted.sort(function(a,b){return a.n-b.n;});
+      else if(mode==='turun') sorted.sort(function(a,b){return b.n-a.n;});
+      else sorted.sort(function(){return Math.random()-.5;});
+      sorted.forEach(function(b,idx){ b.tx=(idx-2)*.95; });
+      SND.play('kaca',.2);
+    }
+    return {
+      cam:{p:[0,2.2,5.1],t:[0,.95,0]},
+      btns:function(){ return [
+        ['⬆️ Urutkan Naik (Kecil → Besar)',function(){ arrange('naik'); }],
+        ['⬇️ Urutkan Turun (Besar → Kecil)',function(){ arrange('turun'); }],
+        ['🔀 Acak lagi',function(){ arrange('acak'); }]
+      ]; },
+      update:function(dt){ bars.forEach(function(b){ b.o.position.x=lerp(b.o.position.x,b.tx,clamp(dt*6,0,1)); }); },
+      tags:function(){
+        return s.mode==='naik'?[['URUTAN NAIK','ok'],['89, 112, 145, 195, 230','info']]:s.mode==='turun'?[['URUTAN TURUN','ok'],['230, 195, 145, 112, 89','info']]:[['Belum diurutkan','info']];
+      },
+      text:function(){
+        if(s.mode==='naik') return '<b>Urutan naik</b> disusun dari bilangan <b>terkecil ke terbesar</b>: 89 → 112 → 145 → 195 → 230.';
+        if(s.mode==='turun') return '<b>Urutan turun</b> disusun dari bilangan <b>terbesar ke terkecil</b>: 230 → 195 → 145 → 112 → 89.';
+        return 'Lihat 5 menara bilangan yang masih acak. Coba tekan <b>Urutkan Naik</b> atau <b>Urutkan Turun</b> dan lihat menaranya berpindah!';
+      }
+    };
+  };
+
+  /* --- 504A: Lompatan Pola Bilangan --- */
+  ST_M.m_lompat=function(g){
+    var PAT={
+      p5:{n:'Lompat +5',seq:[5,10,15,20,25],rule:'+5 setiap langkah'},
+      p3:{n:'Lompat +3',seq:[4,7,10,13,16],rule:'+3 setiap langkah'},
+      m4:{n:'Mundur -4',seq:[40,36,32,28,24],rule:'-4 setiap langkah'},
+      zz:{n:'Naik Turun (+5, -2)',seq:[10,15,13,18,16],rule:'bergantian +5 lalu -2'}
+    };
+    g.add(mesh(new T.BoxGeometry(5.6,.1,1.8),M(0xdcfce7,{r:.85}),0,.05,0));
+    var stones=[], sLbls=[];
+    for(var i=0;i<5;i++){
+      var st=new T.Group(); st.position.set(-2.0+i*1.0,.16,0);
+      st.add(mesh(new T.CylinderGeometry(.36,.4,.14,20),M(i===4?0xffb400:0x3b82f6,{r:.4}),0,0,0));
+      var l=fixedLabel('0','#14123F','#fff'); l.position.set(0,.42,0); st.add(l);
+      g.add(st); stones.push(st); sLbls.push(l);
+    }
+    var hopper=mesh(new T.SphereGeometry(.18,18,14),M(0xec4899,{r:.25,m:.1}),-2,.42,0); g.add(hopper);
+    var jumpLbl=fixedLabel('+5','#10B981','#fff'); jumpLbl.position.set(0,1.45,0); g.add(jumpLbl);
+    var s={k:'p5',t:-1,done:0};
+    var api={
+      cam:{p:[0,2.2,5.3],t:[0,.7,0]},
+      pick:Object.keys(PAT), pickTitle:'jenis pola', pickLabel:function(k){return PAT[k].n;},
+      sel:function(k){
+        api._sel=k; s.k=k; s.t=-1; s.done=0;
+        var seq=PAT[k].seq;
+        for(var i=0;i<5;i++) swapLabel(sLbls[i],i<4?String(seq[i]):'?',i===4?'#FFB400':'#14123F',i===4?'#14123F':'#fff',.15);
+        swapLabel(jumpLbl,PAT[k].rule,'#10B981','#fff',.115);
+        hopper.position.set(-2,.42,0);
+      },
+      btns:function(){ return [['🐸 Lompat & Buka ?!',function(){ s.t=0; s.done=0; SND.play('kaca',.2); }],['↺ Ulangi',function(){ api.sel(s.k); }]]; },
+      update:function(dt){
+        if(s.t<0) return;
+        s.t+=dt*1.35;
+        var seg=Math.min(3,Math.floor(s.t)), u=clamp(s.t-seg,0,1);
+        if(s.t>=4){
+          hopper.position.set(2,.42,0);
+          if(!s.done){ s.done=1; swapLabel(sLbls[4],String(PAT[s.k].seq[4]),'#10B981','#fff',.16); SND.play('kaca',.3); }
+        } else {
+          hopper.position.x=lerp(-2+seg,-2+seg+1,u);
+          hopper.position.y=.42+Math.sin(u*Math.PI)*.75;
+        }
+      },
+      tags:function(){ return s.done?[['JAWABAN: '+PAT[s.k].seq[4],'ok'],[PAT[s.k].rule,'info']]:[['Cari selisih antarbilangan!','info']]; },
+      text:function(){
+        var p=PAT[s.k];
+        if(!s.done) return 'Perhatikan selisih dua bilangan yang berdekatan: <b>'+p.seq.slice(0,4).join(', ')+', ...</b>. Tekan <b>Lompat &amp; Buka ?!</b> untuk melihat polanya!';
+        return 'Polanya adalah <b>'+p.rule+'</b>, sehingga bilangan setelah <b>'+p.seq[3]+'</b> adalah <b>'+p.seq[4]+'</b>!';
+      }
+    };
+    return api;
+  };
+
+  /* --- 504B: Pola Bangun 3D Berulang --- */
+  ST_M.m_polabangun=function(g){
+    g.add(mesh(new T.CylinderGeometry(.04,.04,4.8,12),M(0xffb400,{m:.45,r:.25}),0,.65,0)).rotation.z=Math.PI/2;
+    [-2.4,2.4].forEach(function(x){ g.add(mesh(new T.BoxGeometry(.16,1.1,.4),M(0x8b5a2b,{r:.7}),x,.55,0)); });
+    var grp=new T.Group(); g.add(grp);
+    var ansMesh=null, s={k:'ab',rev:0,y:1.9};
+    var MODES={ab:{n:'Bola – Kubus (ABAB)',seq:[0,1,0,1,0],ans:1,ansName:'Kubus Biru'},abc:{n:'Bola – Kubus – Kerucut (ABC)',seq:[0,1,2,0,1],ans:2,ansName:'Kerucut Hijau'}};
+    function shape(t){
+      if(t===0) return mesh(new T.SphereGeometry(.26,20,16),M(0xef4444,{r:.3}),0,0,0);
+      if(t===1) return mesh(new T.BoxGeometry(.44,.44,.44),M(0x3b82f6,{r:.3}),0,0,0);
+      return mesh(new T.ConeGeometry(.27,.5,18),M(0x10b981,{r:.3}),0,0,0);
+    }
+    var qLbl=fixedLabel('?','#FFB400','#14123F'); qLbl.position.set(1.75,.65,0); g.add(qLbl);
+    var api={
+      cam:{p:[0,1.7,4.7],t:[0,.65,0]},
+      pick:Object.keys(MODES), pickTitle:'pola bangun', pickLabel:function(k){return MODES[k].n;},
+      sel:function(k){
+        api._sel=k; s.k=k; s.rev=0; s.y=1.9; clearGroup(grp);
+        MODES[k].seq.forEach(function(t,i){ var o=shape(t); o.position.set(-1.75+i*.7,.65,0); grp.add(o); });
+        ansMesh=shape(MODES[k].ans); ansMesh.position.set(1.75,1.9,0); ansMesh.visible=false; grp.add(ansMesh);
+        qLbl.visible=true;
+      },
+      btns:function(){ return [[s.rev?'↺ Ulangi':'✨ Pasang bangun berikutnya!',function(){ s.rev=s.rev?0:1; if(s.rev){ ansMesh.visible=true; qLbl.visible=false; s.y=1.9; SND.play('kaca',.25); } else api.sel(s.k); }]]; },
+      update:function(dt,time){
+        grp.children.forEach(function(c){ c.rotation.y=time*.6; });
+        if(s.rev&&ansMesh){ s.y=lerp(s.y,.65,clamp(dt*7,0,1)); ansMesh.position.y=s.y; }
+      },
+      tags:function(){ return s.rev?[['JAWABAN: '+MODES[s.k].ansName,'ok']]:[['Amati kelompok yang berulang!','info']]; },
+      text:function(){ return s.rev?'Kelompok bangunnya berulang teratur, jadi setelah bangun kelima pasti muncul <b>'+MODES[s.k].ansName+'</b>!':'Amati urutan bangun dari kiri ke kanan, lalu tekan <b>Pasang bangun berikutnya!</b>'; }
+    };
+    return api;
+  };
+
+  /* --- 505A: Penjumlahan & Simpan 1 Puluhan --- */
+  ST_M.m_gabung=function(g){
+    var Q={q1:[23,14,'23 + 14 (tanpa simpan)'],q2:[28,15,'28 + 15 (simpan 1)'],q3:[47,26,'47 + 26 (simpan 1)'],q4:[39,18,'39 + 18 (simpan 1)']};
+    g.add(mesh(new T.BoxGeometry(5.2,.1,2.2),M(0xeef2ff,{r:.75}),0,.05,0));
+    var trayA=new T.Group(), trayB=new T.Group(), trayRes=new T.Group();
+    g.add(trayA); g.add(trayB); g.add(trayRes);
+    var lbl=fixedLabel('28 + 15 = ?','#14123F','#FFD452'); lbl.position.set(0,1.95,-.3); g.add(lbl);
+    var s={k:'q2',step:0,prog:0};
+    function buildSide(gr,num,ox){
+      clearGroup(gr);
+      var t=Math.floor(num/10), u=num%10;
+      for(var i=0;i<t;i++){ var r=makeBaseBlock('t'); r.position.set(ox-.45+i*.17,.48,-.2); gr.add(r); }
+      for(var j=0;j<u;j++){ var c=makeBaseBlock('u'); c.position.set(ox-.45+(j%5)*.16,.18+Math.floor(j/5)*.14,.35); gr.add(c); }
+    }
+    var api={
+      cam:{p:[0,2.4,5.0],t:[0,.75,0]},
+      pick:Object.keys(Q), pickTitle:'soal penjumlahan', pickLabel:function(k){return Q[k][2];},
+      sel:function(k){
+        api._sel=k; s.k=k; s.step=0; s.prog=0;
+        var a=Q[k][0], b=Q[k][1];
+        buildSide(trayA,a,-1.1); buildSide(trayB,b,1.25); clearGroup(trayRes);
+        trayA.visible=true; trayB.visible=true; trayA.position.x=0; trayB.position.x=0;
+        swapLabel(lbl,a+' + '+b+' = ?','#14123F','#FFD452',.16);
+      },
+      btns:function(){ return [[s.step?'↺ Ulangi':'➕ Gabungkan & Hitung!',function(){
+        if(s.step){ api.sel(s.k); return; }
+        s.step=1; s.prog=0; SND.play('kaca',.28);
+        var a=Q[s.k][0], b=Q[s.k][1], sum=a+b;
+        buildSide(trayRes,sum,0); trayRes.visible=false;
+        swapLabel(lbl,a+' + '+b+' = '+sum,'#10B981','#fff',.16);
+      }]]; },
+      update:function(dt){
+        if(!s.step) return;
+        s.prog=toward(s.prog,1,dt*1.8);
+        if(s.prog<.65){
+          var u=s.prog/.65;
+          trayA.position.x=lerp(0,.85,u); trayB.position.x=lerp(0,-.85,u);
+        } else {
+          trayA.visible=false; trayB.visible=false; trayRes.visible=true;
+          trayRes.scale.setScalar(.88+.12*clamp((s.prog-.65)/.35,0,1));
+        }
+      },
+      tags:function(){
+        var a=Q[s.k][0], b=Q[s.k][1], uSum=(a%10)+(b%10);
+        if(!s.step) return [['Jumlahkan satuan dulu!','info']];
+        return uSum>=10?[['Satuan: '+(a%10)+'+'+(b%10)+'='+uSum,'ok'],['Simpan 1 puluhan!','ok'],['Hasil: '+(a+b),'ok']]:[['Tanpa menyimpan','info'],['Hasil: '+(a+b),'ok']];
+      },
+      text:function(){
+        var a=Q[s.k][0], b=Q[s.k][1], u1=a%10, u2=b%10, uSum=u1+u2;
+        if(!s.step) return 'Ayo hitung <b>'+a+' + '+b+'</b>. Jumlahkan kubus satuan dulu, lalu batang puluhan. Tekan <b>Gabungkan &amp; Hitung!</b>';
+        if(uSum>=10) return 'Satuan <b>'+u1+' + '+u2+' = '+uSum+'</b>. Karena ≥ 10, maka <b>10 kubus satuan berubah menjadi 1 batang puluhan baru</b> (simpan 1) dan sisa '+(uSum-10)+' satuan. Total = <b>'+(a+b)+'</b>!';
+        return 'Satuan <b>'+u1+' + '+u2+' = '+uSum+'</b>, puluhan <b>'+Math.floor(a/10)+' + '+Math.floor(b/10)+' = '+Math.floor((a+b)/10)+'</b>. Total = <b>'+(a+b)+'</b>!';
+      }
+    };
+    return api;
+  };
+
+  /* --- 506A: Pengurangan & Pinjam 1 Puluhan --- */
+  ST_M.m_pinjam=function(g){
+    var Q={q1:[35,12,'35 − 12 (tanpa pinjam)'],q2:[42,17,'42 − 17 (pinjam 1)'],q3:[53,28,'53 − 28 (pinjam 1)'],q4:[61,24,'61 − 24 (pinjam 1)']};
+    g.add(mesh(new T.BoxGeometry(5.2,.1,2.2),M(0xfff1f2,{r:.75}),0,.05,0));
+    var keepG=new T.Group(), takeG=new T.Group();
+    g.add(keepG); g.add(takeG);
+    var lbl=fixedLabel('42 − 17 = ?','#14123F','#FFD452'); lbl.position.set(0,1.95,-.3); g.add(lbl);
+    var s={k:'q2',step:0,lift:0};
+    function buildAll(a,b,doSub){
+      clearGroup(keepG); clearGroup(takeG);
+      var diff=a-b, kt=Math.floor(diff/10), ku=diff%10, tt=Math.floor(b/10), tu=b%10;
+      if(!doSub){
+        var at=Math.floor(a/10), au=a%10;
+        for(var i=0;i<at;i++){ var r=makeBaseBlock('t'); r.position.set(-1.3+i*.22,.48,-.15); keepG.add(r); }
+        for(var j=0;j<au;j++){ var c=makeBaseBlock('u'); c.position.set(.5+(j%5)*.2,.18+Math.floor(j/5)*.16,.2); keepG.add(c); }
+      } else {
+        for(var i2=0;i2<kt;i2++){ var r2=makeBaseBlock('t'); r2.position.set(-1.5+i2*.22,.48,-.15); keepG.add(r2); }
+        for(var j2=0;j2<ku;j2++){ var c2=makeBaseBlock('u'); c2.position.set(-.1+(j2%5)*.2,.18+Math.floor(j2/5)*.16,.2); keepG.add(c2); }
+        for(var i3=0;i3<tt;i3++){ var r3=makeBaseBlock('t'); r3.position.set(1.0+i3*.22,.48,-.15); takeG.add(r3); }
+        for(var j3=0;j3<tu;j3++){ var c3=makeBaseBlock('u'); c3.position.set(1.0+(j3%5)*.18,.18+Math.floor(j3/5)*.15,.35); takeG.add(c3); }
+      }
+    }
+    var api={
+      cam:{p:[0,2.3,5.0],t:[0,.75,0]},
+      pick:Object.keys(Q), pickTitle:'soal pengurangan', pickLabel:function(k){return Q[k][2];},
+      sel:function(k){
+        api._sel=k; s.k=k; s.step=0; s.lift=0; takeG.position.y=0;
+        buildAll(Q[k][0],Q[k][1],false);
+        swapLabel(lbl,Q[k][0]+' − '+Q[k][1]+' = ?','#14123F','#FFD452',.16);
+      },
+      btns:function(){ return [[s.step?'↺ Ulangi':'➖ Kurangkan!',function(){
+        if(s.step){ api.sel(s.k); return; }
+        s.step=1; s.lift=0; SND.play('buk',.28);
+        var a=Q[s.k][0], b=Q[s.k][1];
+        buildAll(a,b,true);
+        swapLabel(lbl,a+' − '+b+' = '+(a-b),'#10B981','#fff',.16);
+      }]]; },
+      update:function(dt){
+        if(!s.step) return;
+        s.lift=toward(s.lift,1,dt*1.5);
+        takeG.position.y=lerp(0,1.25,s.lift);
+        takeG.position.x=lerp(0,.5,s.lift);
+      },
+      tags:function(){
+        var a=Q[s.k][0], b=Q[s.k][1], needBorrow=(a%10)<(b%10);
+        if(!s.step) return [[needBorrow?'Satuan kurang → perlu pinjam 1 puluhan!':'Satuan cukup, langsung kurangkan!','info']];
+        return needBorrow?[['Pinjam 1 puluhan = 10 satuan','ok'],['Sisa: '+(a-b),'ok']]:[['Sisa: '+(a-b),'ok']];
+      },
+      text:function(){
+        var a=Q[s.k][0], b=Q[s.k][1], u1=a%10, u2=b%10;
+        if(!s.step) return 'Ayo hitung <b>'+a+' − '+b+'</b>. Cek satuannya dulu: <b>'+u1+' − '+u2+'</b>. Tekan <b>Kurangkan!</b> untuk melihat balok yang diambil terangkat ke atas.';
+        if(u1<u2) return 'Karena <b>'+u1+' &lt; '+u2+'</b>, kita <b>pinjam 1 batang puluhan (= 10 satuan)</b> sehingga satuan menjadi <b>'+(u1+10)+' − '+u2+' = '+(u1+10-u2)+'</b>. Sisanya <b>'+(a-b)+'</b>! Cek: '+(a-b)+' + '+b+' = '+a+'.';
+        return 'Satuan <b>'+u1+' − '+u2+' = '+(u1-u2)+'</b>, puluhan <b>'+Math.floor(a/10)+' − '+Math.floor(b/10)+' = '+Math.floor((a-b)/10)+'</b>. Sisanya <b>'+(a-b)+'</b>!';
+      }
+    };
+    return api;
+  };
+
+  /* --- 507A: Galeri Bangun Datar 3D (Sorot Sisi & Sudut) --- */
+  ST_M.m_bentuk=function(g){
+    var SHAPES={
+      persegi:{n:'Persegi',sisi:4,sudut:4,col:0x3b82f6,desc:'4 sisi <b>sama panjang</b> dan 4 sudut siku-siku (90°).'},
+      pp:{n:'Persegi Panjang',sisi:4,sudut:4,col:0x8b5cf6,desc:'4 sisi (<b>2 pasang sisi berhadapan sama panjang</b>) dan 4 sudut siku-siku.'},
+      segitiga:{n:'Segitiga',sisi:3,sudut:3,col:0x10b981,desc:'Memiliki <b>3 sisi</b> dan <b>3 titik sudut</b>.'},
+      lingkaran:{n:'Lingkaran',sisi:1,sudut:0,col:0xffb400,desc:'Memiliki <b>1 sisi lengkung</b> dan <b>0 sudut</b> (tidak punya titik sudut).'},
+      segilima:{n:'Segilima',sisi:5,sudut:5,col:0xec4899,desc:'Memiliki <b>5 sisi</b> dan <b>5 titik sudut</b>.'},
+      segienam:{n:'Segienam',sisi:6,sudut:6,col:0x06b6d4,desc:'Memiliki <b>6 sisi</b> dan <b>6 titik sudut</b>.'}
+    };
+    g.add(mesh(new T.CylinderGeometry(1.4,1.55,.14,32),M(0x14123f,{r:.4}),0,.07,0));
+    var holderG=new T.Group(); holderG.position.set(0,.98,0); g.add(holderG);
+    var dotG=new T.Group(); holderG.add(dotG);
+    var s={k:'persegi',hl:0,cnt:0};
+    function buildShape(k){
+      clearGroup(holderG); dotG=new T.Group(); holderG.add(dotG);
+      var col=SHAPES[k].col, pts=[];
+      if(k==='lingkaran'){
+        var cyl=mesh(new T.CylinderGeometry(.82,.82,.18,40),M(col,{r:.3}),0,0,0); cyl.rotation.x=Math.PI/2; holderG.add(cyl);
+        var ring=mesh(new T.TorusGeometry(.83,.035,10,40),M(0xffd452,{e:0xffb400,ei:.45}),0,0,0,false); ring.visible=false; dotG.add(ring);
+        return;
+      }
+      if(k==='persegi') pts=[[-.68,-.68],[.68,-.68],[.68,.68],[-.68,.68]];
+      else if(k==='pp') pts=[[-.98,-.55],[.98,-.55],[.98,.55],[-.98,.55]];
+      else {
+        var N=SHAPES[k].sisi, rad=.85;
+        for(var i=0;i<N;i++){ var a=Math.PI/2+i*Math.PI*2/N; pts.push([Math.cos(a)*rad,Math.sin(a)*rad]); }
+      }
+      var sh=new T.Shape(); sh.moveTo(pts[0][0],pts[0][1]);
+      for(var j=1;j<pts.length;j++) sh.lineTo(pts[j][0],pts[j][1]);
+      sh.closePath();
+      var ext=new T.ExtrudeGeometry(sh,{depth:.18,bevelEnabled:true,bevelThickness:.03,bevelSize:.03,bevelSegments:2});
+      ext.translate(0,0,-.09);
+      holderG.add(mesh(ext,M(col,{r:.32,m:.06}),0,0,0));
+      pts.forEach(function(p){
+        var sp=mesh(new T.SphereGeometry(.095,14,12),M(0xffd452,{e:0xffb400,ei:.6}),p[0],p[1],.11,false);
+        sp.visible=false; dotG.add(sp);
+      });
+    }
+    var api={
+      cam:{p:[0,1.65,4.1],t:[0,.9,0]},
+      pick:Object.keys(SHAPES), pickTitle:'bangun datar', pickLabel:function(k){return SHAPES[k].n;},
+      sel:function(k){ api._sel=k; s.k=k; s.hl=0; buildShape(k); },
+      btns:function(){ return [[s.hl?'🙈 Sembunyikan sorotan':'✨ Sorot Sisi & Titik Sudut',function(){
+        s.hl=s.hl?0:1;
+        dotG.children.forEach(function(c){ c.visible=!!s.hl; });
+        SND.play('kaca',.25);
+      }]]; },
+      update:function(dt,time){
+        holderG.rotation.y=Math.sin(time*.55)*.38;
+        if(s.hl) dotG.children.forEach(function(c,i){ c.scale.setScalar(1+Math.sin(time*5+i)*.18); });
+      },
+      tags:function(){
+        var sh=SHAPES[s.k];
+        return [[sh.sisi+' sisi','ok'],[sh.sudut+' sudut',sh.sudut?'ok':'no']];
+      },
+      text:function(){
+        var sh=SHAPES[s.k];
+        return '<b>'+sh.n+'</b>: '+sh.desc+' Putar bangunnya dengan jari/mouse, lalu tekan <b>Sorot Sisi &amp; Titik Sudut</b> untuk menghitung sudutnya!';
+      }
+    };
+    return api;
+  };
+
+  /* --- 508A: Penggaris 3D & Uji Jebakan Mulai dari 2 cm --- */
+  ST_M.m_penggaris=function(g){
+    var OBJS={pensil:{n:'✏️ Pensil',len:12,col:0xf59e0b},krayon:{n:'🖍️ Krayon',len:8,col:0xef4444},penghapus:{n:'🧽 Penghapus',len:5,col:0x3b82f6},kunci:{n:'🔑 Kunci',len:6,col:0x94a3b8}};
+    /* Ruler 0..20 cm mapped to x = -2.5 .. +2.5 (1 cm = 0.25 unit) */
+    g.add(mesh(new T.BoxGeometry(5.3,.12,.7),M(0xfde68a,{r:.55}),0,.06,.35));
+    for(var cm=0;cm<=20;cm++){
+      var h=cm%5===0?.32:.18;
+      g.add(mesh(new T.BoxGeometry(.016,.01,h),M(0x14123f), -2.5+cm*.25, .125, .02+h/2, false));
+      if(cm%2===0){
+        var tl=fixedLabel(String(cm),'#FDE68A','#14123F'); tl.scale.multiplyScalar(.62); tl.position.set(-2.5+cm*.25,.24,.58); g.add(tl);
+      }
+    }
+    var itemG=new T.Group(); g.add(itemG);
+    var resLbl=fixedLabel('Panjang = 12 cm','#14123F','#FFD452'); resLbl.position.set(0,1.35,-.2); g.add(resLbl);
+    var s={k:'pensil',start:0,tx:0};
+    function buildObj(){
+      clearGroup(itemG);
+      var o=OBJS[s.k], w=o.len*.25;
+      var body=mesh(new T.BoxGeometry(w,.24,.28),M(o.col,{r:.35}),w/2,.24,-.12); itemG.add(body);
+      var m0=mesh(new T.BoxGeometry(.02,.5,.55),M(0xef4444),0,.25,.05,false); itemG.add(m0);
+      var m1=mesh(new T.BoxGeometry(.02,.5,.55),M(0x10b981),w,.25,.05,false); itemG.add(m1);
+      var endCm=s.start+o.len;
+      swapLabel(resLbl,s.start?'Ujung '+endCm+' − Pangkal '+s.start+' = '+o.len+' cm':'Panjang = '+o.len+' cm','#14123F','#FFD452',.125);
+    }
+    var api={
+      cam:{p:[0,2.3,4.8],t:[0,.35,.1]},
+      pick:Object.keys(OBJS), pickTitle:'benda yang diukur', pickLabel:function(k){return OBJS[k].n;},
+      sel:function(k){ api._sel=k; s.k=k; buildObj(); },
+      btns:function(){ return [
+        [s.start?'✅ Geser ke angka 0 cm':'⚠️ Uji jebakan: mulai dari 2 cm',function(){ s.start=s.start?0:2; SND.play('kaca',.25); buildObj(); }]
+      ]; },
+      update:function(dt){
+        var target=-2.5+s.start*.25;
+        itemG.position.x=lerp(itemG.position.x,target,clamp(dt*7,0,1));
+      },
+      tags:function(){
+        var o=OBJS[s.k], end=s.start+o.len;
+        return [['Pangkal: '+s.start+' cm','info'],['Ujung: '+end+' cm','info'],['Panjang asli: '+o.len+' cm','ok']];
+      },
+      text:function(){
+        var o=OBJS[s.k], end=s.start+o.len;
+        if(s.start) return '<b>Hati-hati jebakan penggaris!</b> Karena pangkal benda di <b>'+s.start+' cm</b> dan ujungnya di <b>'+end+' cm</b>, maka panjangnya <b>'+end+' − '+s.start+' = '+o.len+' cm</b> (bukan '+end+' cm!).';
+        return 'Jika pangkal benda tepat di angka <b>0 cm</b>, maka panjang <b>'+o.n+'</b> bisa langsung dibaca di ujungnya: <b>'+o.len+' cm</b>. Coba tekan <b>Uji jebakan</b>!';
+      }
+    };
+    return api;
+  };
+
+  /* --- 508B: Timbangan Gram & Kilogram (1 kg = 1.000 g) --- */
+  ST_M.m_berat=function(g){
+    g.add(mesh(new T.CylinderGeometry(.35,.45,.15,24),M(0x14123f,{r:.4}),0,.08,0));
+    g.add(mesh(new T.CylinderGeometry(.08,.11,1.35,16),M(0xffb400,{m:.4,r:.3}),0,.75,0));
+    var beam=new T.Group(); beam.position.set(0,1.42,0); g.add(beam);
+    beam.add(mesh(new T.BoxGeometry(3.4,.1,.14),M(0xffb400,{m:.4,r:.3}),0,0,0));
+    var panL=new T.Group(); panL.position.set(-1.5,-.45,0); beam.add(panL);
+    var panR=new T.Group(); panR.position.set(1.5,-.45,0); beam.add(panR);
+    [panL,panR].forEach(function(p){
+      p.add(mesh(new T.CylinderGeometry(.58,.48,.08,24),M(0x14917e,{r:.35}),0,0,0));
+      p.add(mesh(new T.CylinderGeometry(.02,.02,.45,8),M(0xcbd5e1,{m:.5}),0,.22,0));
+    });
+    panL.add(mesh(new T.CylinderGeometry(.28,.34,.45,20),M(0xd97706,{m:.45,r:.3}),0,.26,0));
+    var lL=fixedLabel('1 kg (1.000 g)','#14123F','#FFD452'); lL.position.set(0,.85,0); panL.add(lL);
+    var rGrp=new T.Group(); panR.add(rGrp);
+    var lR=fixedLabel('500 g','#5B46FF','#fff'); lR.position.set(0,.85,0); panR.add(lR);
+    var s={cnt:5,ang:0};
+    function rebuild(){
+      clearGroup(rGrp);
+      for(var i=0;i<s.cnt;i++){
+        var w=mesh(new T.CylinderGeometry(.1,.11,.13,14),M(0x3b82f6,{m:.35,r:.35}),((i%3)-1)*.24,.1+Math.floor(i/3)*.135,(i%2?-.1:.1));
+        rGrp.add(w);
+      }
+      swapLabel(lR,(s.cnt*100)+' gram',s.cnt===10?'#10B981':'#5B46FF','#fff',.135);
+    }
+    rebuild();
+    return {
+      cam:{p:[0,2.1,5.1],t:[0,1.0,0]},
+      btns:function(){ return [
+        ['+100 gram',function(){ s.cnt=Math.min(12,s.cnt+1); SND.play('kaca',.2); rebuild(); }],
+        ['-100 gram',function(){ s.cnt=Math.max(1,s.cnt-1); SND.play('buk',.2); rebuild(); }],
+        ['⚖️ Seimbangkan (1.000 g)',function(){ s.cnt=10; SND.play('kaca',.3); rebuild(); }]
+      ]; },
+      update:function(dt){
+        var target=clamp((10-s.cnt)*.05,-.28,.28);
+        s.ang=lerp(s.ang,target,clamp(dt*5,0,1));
+        beam.rotation.z=s.ang; panL.rotation.z=-s.ang; panR.rotation.z=-s.ang;
+      },
+      tags:function(){
+        var gR=s.cnt*100;
+        return gR===1000?[['SEIMBANG!','ok'],['1 kg = 1.000 gram','ok']]:gR<1000?[['Masih kurang '+(1000-gR)+' g','info']]:[['Kelebihan '+(gR-1000)+' g','no']];
+      },
+      text:function(){
+        var gR=s.cnt*100;
+        if(gR===1000) return '<b>Pas seimbang!</b> 10 pemberat × 100 gram = <b>1.000 gram = 1 kg</b>. Ingat selalu: <b>1 kg = 1.000 gram</b>!';
+        return 'Di kiri ada <b>1 kg</b>, di kanan ada <b>'+s.cnt+' × 100 g = '+gR+' gram</b>. Tambah atau kurangi pemberat sampai timbangan seimbang!';
+      }
+    };
+  };
+
+  /* --- 509A: Jam Analog 3D Interaktif --- */
+  ST_M.m_jam=function(g){
+    var PRES={t700:[7,0,'07.00 (Tepat)'],t730:[7,30,'07.30 (Setengah 8)'],t915:[9,15,'09.15 (Seperempat)'],t1045:[10,45,'10.45 (Kurang 15)'],t210:[2,10,'02.10']};
+    var clk=new T.Group(); clk.position.set(0,1.25,0); g.add(clk);
+    var rim=mesh(new T.CylinderGeometry(1.18,1.18,.18,40),M(0x14123f,{r:.35}),0,0,0); rim.rotation.x=Math.PI/2; clk.add(rim);
+    var face=mesh(new T.CylinderGeometry(1.06,1.06,.2,40),M(0xffffff,{r:.6}),0,0,.01); face.rotation.x=Math.PI/2; clk.add(face);
+    for(var i=1;i<=12;i++){
+      var a=Math.PI/2-i*Math.PI/6;
+      var tick=mesh(new T.BoxGeometry(i%3===0?.06:.035,i%3===0?.16:.1,.03),M(i%3===0?0x14123f:0x64748b),Math.cos(a)*.92,Math.sin(a)*.92,.12,false);
+      tick.rotation.z=a-Math.PI/2; clk.add(tick);
+      if(i%3===0){
+        var nl=fixedLabel(String(i),'#FFFFFF','#14123F'); nl.scale.multiplyScalar(.62); nl.position.set(Math.cos(a)*.74,Math.sin(a)*.74,.14); clk.add(nl);
+      }
+    }
+    var hHand=new T.Group(); hHand.position.z=.13; hHand.add(mesh(new T.BoxGeometry(.075,.52,.03),M(0xef4444,{r:.3}),0,.22,0,false)); clk.add(hHand);
+    var mHand=new T.Group(); mHand.position.z=.16; mHand.add(mesh(new T.BoxGeometry(.05,.82,.03),M(0x2563eb,{r:.3}),0,.36,0,false)); clk.add(mHand);
+    clk.add(mesh(new T.SphereGeometry(.07,14,12),M(0xffb400,{m:.3}),0,0,.18,false));
+    var digLbl=fixedLabel('07:30','#14123F','#FFD452'); digLbl.position.set(0,.12,.9); g.add(digLbl);
+    var s={h:7,m:30,ch:7,cm:30};
+    function fmtClock(h,m){ return (h<10?'0':'')+h+':'+(m<10?'0':'')+m; }
+    var api={
+      cam:{p:[0,1.5,4.1],t:[0,1.05,0]},
+      pick:Object.keys(PRES), pickTitle:'contoh jam', pickLabel:function(k){return PRES[k][2];},
+      sel:function(k){ api._sel=k; s.h=PRES[k][0]; s.m=PRES[k][1]; swapLabel(digLbl,fmtClock(s.h,s.m),'#14123F','#FFD452',.17); },
+      btns:function(){ return [
+        ['+5 menit',function(){ s.m+=5; if(s.m>=60){ s.m-=60; s.h=(s.h%12)+1; } SND.play('kaca',.2); swapLabel(digLbl,fmtClock(s.h,s.m),'#14123F','#FFD452',.17); }],
+        ['+15 menit',function(){ s.m+=15; if(s.m>=60){ s.m-=60; s.h=(s.h%12)+1; } SND.play('kaca',.2); swapLabel(digLbl,fmtClock(s.h,s.m),'#14123F','#FFD452',.17); }],
+        ['+1 jam',function(){ s.h=(s.h%12)+1; SND.play('buk',.2); swapLabel(digLbl,fmtClock(s.h,s.m),'#14123F','#FFD452',.17); }]
+      ]; },
+      update:function(dt){
+        var targetM=-(s.m/60)*Math.PI*2;
+        var targetH=-(((s.h%12)+s.m/60)/12)*Math.PI*2;
+        mHand.rotation.z=lerp(mHand.rotation.z,targetM,clamp(dt*8,0,1));
+        hHand.rotation.z=lerp(hHand.rotation.z,targetH,clamp(dt*8,0,1));
+      },
+      tags:function(){
+        var minNum=s.m===0?12:Math.floor(s.m/5);
+        return [['Jarum pendek (merah): jam '+s.h,'no'],['Jarum panjang (biru): angka '+minNum+' = '+s.m+' menit','ok']];
+      },
+      text:function(){
+        var note=s.m===30?' (setengah '+((s.h%12)+1)+')':s.m===15?' (lewat seperempat)':s.m===45?' (kurang seperempat dari pukul '+((s.h%12)+1)+')':'';
+        return 'Jam menunjukkan pukul <b>'+fmtClock(s.h,s.m)+'</b>'+note+'. Ingat: setiap lompat 1 angka di jarum panjang berarti <b>+5 menit</b> (angka 6 = 30 menit).';
+      }
+    };
+    return api;
+  };
+
+  /* --- 510A: Diagram Batang 3D Interaktif --- */
+  ST_M.m_diagram=function(g){
+    g.add(mesh(new T.BoxGeometry(5.0,.1,2.2),M(0xeef2ff,{r:.75}),0,.05,0));
+    /* Subtle horizontal grid lines on back panel */
+    g.add(mesh(new T.BoxGeometry(4.8,2.1,.06),M(0xffffff,{r:.9}),0,1.1,-.75));
+    for(var lv=2;lv<=10;lv+=2){
+      g.add(mesh(new T.BoxGeometry(4.6,.014,.02),M(0xcbd5e1),0,.1+lv*.18,-.71,false));
+    }
+    var DATA=[{k:'apel',n:'🍎 Apel',v:6,col:0xef4444},{k:'jeruk',n:'🍊 Jeruk',v:4,col:0xf59e0b},{k:'mangga',n:'🥭 Mangga',v:8,col:0x10b981},{k:'anggur',n:'🍇 Anggur',v:5,col:0x8b5cf6}];
+    var bars=[], bLbls=[];
+    DATA.forEach(function(d,i){
+      var b=mesh(new T.BoxGeometry(.65,1,.65),M(d.col,{r:.32}),-1.5+i*1.0,.6,0);
+      g.add(b); bars.push(b);
+      var l=fixedLabel(d.n+': '+d.v,'#14123F','#fff'); l.position.set(-1.5+i*1.0,1.6,0); g.add(l); bLbls.push(l);
+    });
+    var s={sel:0,hl:0};
+    function sync(){
+      var maxV=Math.max.apply(null,DATA.map(function(d){return d.v;}));
+      var minV=Math.min.apply(null,DATA.map(function(d){return d.v;}));
+      DATA.forEach(function(d,i){
+        swapLabel(bLbls[i],d.n.split(' ')[1]+': '+d.v,s.hl&&d.v===maxV?'#10B981':s.hl&&d.v===minV?'#EF4444':'#14123F','#fff',.115);
+      });
+    }
+    sync();
+    var api={
+      cam:{p:[0,2.15,5.0],t:[0,.95,0]},
+      pick:DATA.map(function(d){return d.k;}), pickTitle:'batang buah yang diubah',
+      pickLabel:function(k){ for(var i=0;i<DATA.length;i++) if(DATA[i].k===k) return DATA[i].n; return k; },
+      sel:function(k){ api._sel=k; for(var i=0;i<DATA.length;i++) if(DATA[i].k===k) s.sel=i; },
+      btns:function(){ return [
+        ['+1 Siswa',function(){ DATA[s.sel].v=Math.min(10,DATA[s.sel].v+1); SND.play('kaca',.2); sync(); }],
+        ['-1 Siswa',function(){ DATA[s.sel].v=Math.max(1,DATA[s.sel].v-1); SND.play('buk',.2); sync(); }],
+        [s.hl?'↺ Matikan sorotan':'🏆 Sorot Terbanyak & Tersedikit',function(){ s.hl=s.hl?0:1; SND.play('kaca',.25); sync(); }]
+      ]; },
+      update:function(dt){
+        var maxV=Math.max.apply(null,DATA.map(function(d){return d.v;}));
+        DATA.forEach(function(d,i){
+          var th=d.v*.18;
+          bars[i].scale.y=lerp(bars[i].scale.y,th,clamp(dt*8,0,1));
+          bars[i].position.y=.1+bars[i].scale.y/2;
+          bLbls[i].position.y=.35+bars[i].scale.y;
+          bars[i].material.emissive.setHex(s.hl&&d.v===maxV?0xffb400:i===s.sel?0x3b82f6:0x000000);
+          bars[i].material.emissiveIntensity=s.hl&&d.v===maxV?.35:i===s.sel?.18:0;
+        });
+      },
+      tags:function(){
+        var tot=0, mx=DATA[0], mn=DATA[0];
+        DATA.forEach(function(d){ tot+=d.v; if(d.v>mx.v)mx=d; if(d.v<mn.v)mn=d; });
+        return [['Terbanyak: '+mx.n+' ('+mx.v+')','ok'],['Tersedikit: '+mn.n+' ('+mn.v+')','no'],['Selisih: '+(mx.v-mn.v),'info'],['Total semua: '+tot,'info']];
+      },
+      text:function(){
+        var mx=DATA[0], mn=DATA[0];
+        DATA.forEach(function(d){ if(d.v>mx.v)mx=d; if(d.v<mn.v)mn=d; });
+        return 'Tinggi batang menunjukkan jumlah siswa. Yang paling disukai adalah <b>'+mx.n+' ('+mx.v+')</b>, paling sedikit <b>'+mn.n+' ('+mn.v+')</b>, selisihnya <b>'+mx.v+' − '+mn.v+' = '+(mx.v-mn.v)+'</b>. Coba ubah data dengan <b>+1 / -1 Siswa</b>!';
+      }
+    };
+    return api;
+  };
+
   var SEMUA={};
-  [ST,ST2,ST3,ST4,ST5,ST7,ST8,ST9,ST10].forEach(function(S){ Object.keys(S).forEach(function(k){ SEMUA[k]=S[k]; }); });
+  [ST,ST2,ST3,ST4,ST5,ST7,ST8,ST9,ST10,ST_M].forEach(function(S){ Object.keys(S).forEach(function(k){ SEMUA[k]=S[k]; }); });
   SEMUA.pelangi=SEBAGIAN(ST3.cuaca,['pelangi','hujan','cerah']); SEMUA.bumi=SEBAGIAN(ST9.bumi,['rotasi']); SEMUA.hantar=SEBAGIAN(ST9.bumi,['hantar']);
   SEMUA.apung=SEBAGIAN(ST9.gaya,['apung']); SEMUA.gayabumi=SEBAGIAN(ST9.gaya,['jatuh','miring','balon']);
   SEMUA.adaptasi=SEBAGIAN(ST9.adaptasi,['kucing','rusa','capung']); SEMUA.kaktus=SEBAGIAN(ST9.adaptasi,['kaktus']); SEMUA.masak=SEBAGIAN(ST9.adaptasi,['tumbuhan']);
   SEMUA.indra=SEBAGIAN(ST8.tubuh,['mata','telinga','hidung','lidah','kulit','kepala']);
   var NAMA={es:['🧊','Es batu'],lilin:['🕯️','Lilin'],didih:['🍲','Air mendidih'],beku:['❄️','Freezer'],jemur:['👕','Jemuran'],leleh:['🍦','Es krim & mentega'],bentuk:['🌸','Plastisin & kertas'],tekan:['👇','Uji tekan'],timbang:['⚖️','Timbangan'],cahaya:['🔦','Uji cahaya'],air:['💧','Uji air'],jatuh:['⬇️','Uji jatuh'],wujud2:['🫙','Padat, cair, gas'],bahan:['🧲','Bengkel bahan'],kelompok:['🧩','Kelompok benda'],apung:['🪵','Mengapung & tenggelam'],hantar:['🍳','Penghantar panas'],
     sumber:['💡','Sumber cahaya'],mata:['👁️','Cara mata melihat'],bayang:['🧍','Bayangan'],pelangi:['🌈','Pelangi'],bumi:['🌍','Siang dan malam'],matahari:['☀️','Matahari'],cuaca:['⛅','Macam-macam cuaca'],pakaian:['🧥','Pakaian sesuai cuaca'],siklus:['💧','Uap, awan, hujan'],dampak:['🏡','Pengaruh cuaca'],bagian:['🌳','Bagian tumbuhan'],kebun:['🌿','Manfaat bagian tumbuhan'],kaktus:['🌵','Batang & duri kaktus'],kebutuhan:['🪴','Kebutuhan tumbuhan'],kecambah:['🌱','Tumbuh dari biji'],masak:['🍃','Membuat makanan sendiri'],
-    cek:['🔍','Detektor makhluk hidup'],ciri:['🐣','Ciri makhluk hidup'],hewan:['🐾','Tubuh hewan'],biak:['🥚','Berkembang biak'],adaptasi:['🦌','Ciri khusus hewan'],indra:['👀','Lima indra'],tebak:['🎯','Tebak indra'],keras:['📢','Bunyi pelan & keras'],gerak:['⚽','Dorong & tarik'],kuat:['💪','Gaya kecil & besar'],gayabumi:['🥥','Jatuh & menggelinding'],magnet:['🧲','Gaya magnet'],angin:['💨','Gerak karena angin'],cuci:['🧼','Cuci tangan'],harian:['🪥','Kebiasaan sehat'],gizi:['🍱','Makanan bergizi'],lingkungan:['🧹','Lingkungan bersih']};
+    cek:['🔍','Detektor makhluk hidup'],ciri:['🐣','Ciri makhluk hidup'],hewan:['🐾','Tubuh hewan'],biak:['🥚','Berkembang biak'],adaptasi:['🦌','Ciri khusus hewan'],indra:['👀','Lima indra'],tebak:['🎯','Tebak indra'],keras:['📢','Bunyi pelan & keras'],gerak:['⚽','Dorong & tarik'],kuat:['💪','Gaya kecil & besar'],gayabumi:['🥥','Jatuh & menggelinding'],magnet:['🧲','Gaya magnet'],angin:['💨','Gerak karena angin'],cuci:['🧼','Cuci tangan'],harian:['🪥','Kebiasaan sehat'],gizi:['🍱','Makanan bergizi'],lingkungan:['🧹','Lingkungan bersih'],m_baca:['🔢','Baca bilangan'],m_tempat:['🏠','Rumah nilai tempat'],m_ikat:['✏️','Ikat pensil'],m_timbang:['⚖️','Timbangan bilangan'],m_urut:['📶','Tangga urutan'],m_lompat:['🐸','Lompatan pola'],m_polabangun:['🧩','Pola bangun 3D'],m_gabung:['➕','Gabung & simpan'],m_pinjam:['➖','Kurang & pinjam'],m_bentuk:['🔷','Bangun datar 3D'],m_penggaris:['📏','Penggaris 3D'],m_berat:['⚖️','Gram & kilogram'],m_jam:['⏰','Jam analog 3D'],m_diagram:['📊','Diagram batang 3D']};
   function SET(title,key,order){ var I={}; order.forEach(function(k){ I[k]={icon:NAMA[k][0],name:NAMA[k][1]}; }); return {title:'Lab 3D · '+title,key:key,ST:SEMUA,order:order,INFO:I}; }
   var SETS={
     cahaya:SET('Cahaya dan penglihatan','<b>Ingat:</b> kita bisa melihat benda karena <b>cahaya masuk ke mata</b>. Matahari sumber cahaya <b>alami</b>, lampu sumber cahaya <b>buatan</b>.',['mata','sumber','bayang','pelangi','matahari','bumi']),
@@ -3417,7 +4173,17 @@ var LAB=(function(){
     benda:SET('Sifat dan perubahan wujud benda','<b>Ingat:</b> dipanaskan → <b>mencair, menguap</b>. Didinginkan → <b>membeku</b>. Pilih bahan sesuai <b>kegunaannya</b>.',['tekan','timbang','cahaya','air','jatuh','wujud2','bahan','kelompok','apung','hantar','es','lilin','didih','beku','jemur','leleh','bentuk']),
     indra:SET('Pancaindra','<b>Ingat:</b> mata <b>melihat</b>, telinga <b>mendengar</b>, hidung <b>mencium</b>, lidah <b>mengecap</b>, kulit <b>meraba</b>.',['indra','tebak','keras']),
     gaya:SET('Gaya dan gerak benda','<b>Ingat:</b> gaya adalah <b>dorongan</b> atau <b>tarikan</b>. Benda jatuh karena <b>gaya tarik bumi</b>.',['gerak','kuat','gayabumi','magnet','angin']),
-    sehat:SET('Kesehatan dan kebersihan','<b>Ingat:</b> hidup bersih, makan bergizi, dan cukup istirahat membuat tubuh <b>sehat</b>.',['cuci','harian','gizi','lingkungan'])
+    sehat:SET('Kesehatan dan kebersihan','<b>Ingat:</b> hidup bersih, makan bergizi, dan cukup istirahat membuat tubuh <b>sehat</b>.',['cuci','harian','gizi','lingkungan']),
+    m_bilangan:SET('Lambang dan nama bilangan','<b>Ingat:</b> 11–19 selalu dibaca dengan kata <b>belas</b> (115 = seratus lima belas). Angka 0 di tengah tidak dibaca.',['m_baca','m_tempat']),
+    m_nilai:SET('Nilai tempat bilangan','<b>Ingat:</b> susun dari <b>Ratusan → Puluhan → Satuan</b> meskipun di soal urutannya diacak. 1 ikat berisi 10 = 1 puluhan.',['m_tempat','m_ikat']),
+    m_banding:SET('Membandingkan & mengurutkan','<b>Ingat:</b> bandingkan dari angka paling depan (ratusan dulu). Mulut tanda <b>&lt;</b> atau <b>&gt;</b> selalu terbuka ke bilangan yang lebih besar.',['m_timbang','m_urut']),
+    m_pola:SET('Pola bilangan & bangun','<b>Ingat:</b> cari selisih dua bilangan berdekatan di dua tempat. Pola bisa naik, turun, atau bergantian.',['m_lompat','m_polabangun']),
+    m_tambah:SET('Operasi penjumlahan','<b>Ingat:</b> jumlahkan <b>satuan dulu</b>. Jika satuan ≥ 10, <b>simpan 1 puluhan</b> ke kolom puluhan!',['m_gabung','m_tempat']),
+    m_kurang:SET('Operasi pengurangan','<b>Ingat:</b> kurangkan satuan dulu. Jika tidak cukup, <b>pinjam 1 puluhan (= 10 satuan)</b>. Selisih = besar − kecil.',['m_pinjam','m_timbang']),
+    m_bangun:SET('Mengenal bangun datar','<b>Ingat:</b> persegi punya <b>4 sisi sama panjang</b>; persegi panjang punya <b>2 pasang sisi sama panjang</b>; lingkaran punya 0 sudut.',['m_bentuk','m_polabangun']),
+    m_ukur:SET('Pengukuran panjang & berat','<b>Ingat:</b> 1 m = 100 cm, <b>1 kg = 1.000 gram</b>. Jika mengukur tidak mulai dari 0, panjang = ujung − pangkal.',['m_penggaris','m_berat']),
+    m_waktu:SET('Mengenal waktu','<b>Ingat:</b> jarum pendek = jam, jarum panjang = menit (tiap angka = 5 menit, angka 6 = 30 menit). 1 jam = 60 menit.',['m_jam']),
+    m_data:SET('Pengolahan data & diagram','<b>Ingat:</b> baca tinggi tiap batang dengan teliti. Selisih = tertinggi − terendah. Jumlahkan hanya data yang ditanyakan.',['m_diagram'])
   };
   function skyTex(){ var c=document.createElement('canvas'); c.width=4; c.height=256; var x=c.getContext('2d'), gr=x.createLinearGradient(0,0,0,256); gr.addColorStop(0,'#bfe0ff'); gr.addColorStop(.6,'#eef5ff'); gr.addColorStop(1,'#fdf6ec'); x.fillStyle=gr; x.fillRect(0,0,4,256); return new T.CanvasTexture(c); }
   function buildRenderer(){
@@ -3517,6 +4283,21 @@ var LAB=(function(){
   return {open:open,close:close};
 })();
 window.LAB=LAB; window.LAB_Q=LAB_Q;
+/* Hubungkan otomatis seluruh soal Matematika (501-510) ke Lab 3D Matematika yang sesuai */
+BANK.forEach(function(it){
+  if(LAB_Q[it.id]) return;
+  var q=String(it.q||'').toLowerCase(), c=it.c;
+  if(c===501) LAB_Q[it.id]='m_bilangan/m_baca';
+  else if(c===502) LAB_Q[it.id]=/ikat|pensil|lidi|bundel/.test(q)?'m_nilai/m_ikat':'m_nilai/m_tempat';
+  else if(c===503) LAB_Q[it.id]=/urut|naik|turun|terkecil|terbesar/.test(q)?'m_banding/m_urut':'m_banding/m_timbang';
+  else if(c===504) LAB_Q[it.id]=/gambar|bentuk|segitiga|lingkaran|warna|bangun/.test(q)?'m_pola/m_polabangun':'m_pola/m_lompat';
+  else if(c===505) LAB_Q[it.id]='m_tambah/m_gabung';
+  else if(c===506) LAB_Q[it.id]='m_kurang/m_pinjam';
+  else if(c===507) LAB_Q[it.id]='m_bangun/m_bentuk';
+  else if(c===508) LAB_Q[it.id]=/kg|gram|berat|timbang|ons/.test(q)?'m_ukur/m_berat':'m_ukur/m_penggaris';
+  else if(c===509) LAB_Q[it.id]='m_waktu/m_jam';
+  else if(c===510) LAB_Q[it.id]='m_data/m_diagram';
+});
 
 function labFix(it,small){ return '<button type="button" class="labfix'+(small?' sm':'')+'" data-act="labopen" data-k="'+LAB_Q[it.id]+'"><span class="lfi" aria-hidden="true">🔬</span><span><b>Yuk lihat kenapa di lab 3D</b>'+(small?'':'<small>Coba sendiri percobaannya, lalu kembali ke soal.</small>')+'</span></button>'; }
 function labBanner(c){
@@ -3529,7 +4310,17 @@ function labBanner(c){
  7:['benda/tekan','Sifat dan perubahan wujud benda','17 meja uji: tekan, timbang, senter, tetes air, jatuhkan, magnet, mengapung, penghantar panas, es mencair, lilin meleleh, air mendidih, dan lainnya.'],
  8:['indra/indra','Pancaindra','Kenali mata, telinga, hidung, lidah, dan kulit. Cicipi rasa makanan, dengarkan bunyi pelan dan keras, lalu main tebak indra.'],
  9:['gaya/gerak','Gaya dan gerak benda','Dorong, tarik, dan tendang benda, bandingkan gaya kecil dan besar, lihat kelapa jatuh dan bola menggelinding, coba magnet dan angin.'],
- 10:['sehat/cuci','Kesehatan dan kebersihan','Cuci tangan dengan urutan yang benar, kebiasaan sehat, memilih makanan bergizi, dan membersihkan lingkungan.']}[c.id];
+ 10:['sehat/cuci','Kesehatan dan kebersihan','Cuci tangan dengan urutan yang benar, kebiasaan sehat, memilih makanan bergizi, dan membersihkan lingkungan.'],
+ 501:['m_bilangan/m_baca','Lambang dan nama bilangan','Susun balok ratusan, puluhan, dan satuan 3D interaktif, lihat cara baca angka belasan dan nol di tengah.'],
+ 502:['m_nilai/m_tempat','Nilai tempat & ikat pensil','Bongkar rumah nilai tempat 3D, uji jebakan urutan acak, dan hitung ikat pensil puluhan + satuan.'],
+ 503:['m_banding/m_timbang','Membandingkan & mengurutkan','Uji bilangan di timbangan 3D (<, =, >) dan lihat 5 menara bilangan berpindah otomatis saat diurutkan naik atau turun.'],
+ 504:['m_pola/m_lompat','Pola bilangan & bangun 3D','Lihat bola melompat mengikuti pola (+5, +3, -4, naik-turun) dan tebak pola bangun 3D berulang.'],
+ 505:['m_tambah/m_gabung','Penjumlahan & simpan 1 puluhan','Gabungkan balok 3D dan lihat langsung 10 satuan menyatu menjadi 1 batang puluhan baru!'],
+ 506:['m_kurang/m_pinjam','Pengurangan & pinjam 1 puluhan','Lihat balok yang dikurangi terangkat dan pahami cara meminjam 1 puluhan menjadi 10 satuan.'],
+ 507:['m_bangun/m_bentuk','Galeri bangun datar 3D','Putar persegi, persegi panjang, segitiga, lingkaran, segilima, dan segienam 3D sambil menyorot sisi & sudutnya.'],
+ 508:['m_ukur/m_penggaris','Penggaris 3D & timbangan kg–gram','Ukur benda di penggaris 3D (termasuk uji jebakan mulai dari 2 cm!) dan seimbangkan 1 kg = 1.000 gram.'],
+ 509:['m_waktu/m_jam','Jam analog 3D interaktif','Putar jarum jam +5 menit, +15 menit, atau +1 jam untuk memahami jam tepat, setengah, dan seperempat.'],
+ 510:['m_data/m_diagram','Diagram batang 3D interaktif','Ubah jumlah siswa di diagram batang 3D, sorot data terbanyak & tersedikit, dan hitung selisihnya langsung.']}[c.id];
  return L?'<div class="labban"><div><b>Lab 3D: '+L[1]+'</b><span>'+L[2]+'</span></div><button type="button" class="btn primary" data-act="labopen" data-k="'+L[0]+'">Buka lab 3D</button></div>':'';
 }
 function catView(id){
