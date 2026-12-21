@@ -830,16 +830,85 @@ footer{
 }
 
 
-/* Palm Rejection pill & subtle rejected flash */
+/* Palm Rejection pill & Bantalan Telapak (Redmi Pad SE) */
 .palmbtn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border:1.5px solid #14123F;border-radius:999px;background:#EEF6FF;color:#14123F;font:700 13px/1 inherit;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,transform .12s}
-.palmbtn[data-pm="smart"]{background:#E6F7EE;border-color:#0F7A53;color:#0B5C3E}
+.palmbtn[data-pm="pad"]{background:#DCFCE7;border-color:#0F7A53;color:#065F46}
+.palmbtn[data-pm="smart"]{background:#E0F2FE;border-color:#0284C7;color:#075985}
 .palmbtn[data-pm="strict"]{background:#EDE9FE;border-color:#5B46FF;color:#3B2FA8}
 .palmbtn[data-pm="off"]{background:#F3F4F6;border-color:#9CA3AF;color:#4B5563}
-.palmbtn.hit{transform:scale(1.04);box-shadow:0 0 0 3px rgba(15,122,83,.28)}
-[data-theme="dark"] .palmbtn[data-pm="smart"]{background:#0E332A;border-color:#34D399;color:#A7F3D0}
+.palmbtn.hit{transform:scale(1.05);box-shadow:0 0 0 3px rgba(15,122,83,.32)}
+[data-theme="dark"] .palmbtn[data-pm="pad"]{background:#0E332A;border-color:#34D399;color:#A7F3D0}
+[data-theme="dark"] .palmbtn[data-pm="smart"]{background:#0C2D48;border-color:#38BDF8;color:#BAE6FD}
 [data-theme="dark"] .palmbtn[data-pm="strict"]{background:#25205A;border-color:#8B7CFF;color:#DDD6FE}
 [data-theme="dark"] .palmbtn[data-pm="off"]{background:#23204F;border-color:#4A4496;color:#A7A3D1}
 
+/* Bantalan Telapak — GoodNotes-style draggable palm shield for capacitive tablets (Redmi Pad SE) */
+.palmpad{
+  position:fixed;
+  left:0;right:0;bottom:0;
+  z-index:55;
+  height:22dvh;
+  background:repeating-linear-gradient(-45deg,rgba(20,18,63,.10) 0 12px,rgba(91,70,255,.07) 12px 24px),rgba(236,233,254,.82);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  border-top:3px solid #0F7A53;
+  box-shadow:0 -8px 24px rgba(20,18,63,.16);
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+[data-theme="dark"] .palmpad{
+  background:repeating-linear-gradient(-45deg,rgba(255,255,255,.05) 0 12px,rgba(139,124,255,.07) 12px 24px),rgba(17,15,43,.86);
+  border-top-color:#34D399;
+}
+.palmpad-bar{
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  padding:6px 14px;
+  background:rgba(15,122,83,.13);
+  border-bottom:1.5px dashed rgba(15,122,83,.35);
+  cursor:ns-resize;
+  touch-action:none;
+  font-size:13px;
+  font-weight:700;
+  color:#065F46;
+}
+[data-theme="dark"] .palmpad-bar{background:rgba(52,211,153,.14);color:#A7F3D0;border-bottom-color:rgba(52,211,153,.3)}
+.palmpad-grip{width:46px;height:5px;border-radius:99px;background:#0F7A53;flex:none}
+[data-theme="dark"] .palmpad-grip{background:#34D399}
+.palmpad-close{
+  margin-left:auto;
+  border:1.5px solid currentColor;
+  background:rgba(255,255,255,.75);
+  color:inherit;
+  border-radius:999px;
+  padding:2px 10px;
+  font:700 12px/1.4 inherit;
+  cursor:pointer;
+}
+[data-theme="dark"] .palmpad-close{background:rgba(20,18,63,.7)}
+.palmpad-body{
+  flex:1;
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:8px 16px;
+  color:#3C3A66;
+  font-size:13.5px;
+  font-weight:600;
+  pointer-events:none;
+}
+[data-theme="dark"] .palmpad-body{color:#C4C0E8}
+body.palmpad-on .ljbook,
+body.palmpad-on .ljsheet{padding-bottom:44dvh}
 </style>
 </head>
 <body>
@@ -962,6 +1031,7 @@ function render(scroll){
   else if(view==='sim') app.innerHTML=simListView();
   else app.innerHTML=homeView();
   if(quiz&&quiz.lj) ljMount();
+  if(typeof PALM!=="undefined"&&PALM.syncPad) PALM.syncPad();
   if(scroll){window.scrollTo(0,0);}
   var f=app.querySelector('[data-autofocus]'); if(f){try{f.focus({preventScroll:true});}catch(e){f.focus();}}
 }
@@ -1328,33 +1398,123 @@ function ljSheet(q,ro){
 
 /* ---------- coretan di buku soal (garis bawah, lingkaran, oret-oretan) ---------- */
 
-/* ---------- Palm Rejection Multi-Layer (Redmi Pad SE / Universal Stylus + Active Pen) ---------- */
+/* ---------- Palm Rejection Multi-Layer + Bantalan Telapak (Redmi Pad SE / Stylus Universal + Active Pen) ---------- */
 var PALM=(function(){
-  var KEY='andromeda-palm-mode', mode='smart', active={}, lastPen=0, hitT=0;
-  try{ var sv=localStorage.getItem(KEY); if(sv==='smart'||sv==='strict'||sv==='off') mode=sv; }catch(e){}
+  var KEY='andromeda-palm-mode', HKEY='andromeda-palm-h', mode='pad', padH=22, active={}, touchRad={}, lastPen=0, hitT=0, padEl=null;
+  try{
+    var sv=localStorage.getItem(KEY);
+    if(sv==='pad'||sv==='smart'||sv==='strict'||sv==='off') mode=sv;
+    var sh=+localStorage.getItem(HKEY);
+    if(sh>=10&&sh<=55) padH=sh;
+  }catch(e){}
+
+  /* Catat radius sentuhan dari TouchEvent asli (di Redmi Pad SE / Chrome Android kadang hanya radiusX/Y yang akurat) */
+  function readTouchMeta(e){
+    if(!e.changedTouches) return;
+    for(var i=0;i<e.changedTouches.length;i++){
+      var t=e.changedTouches[i];
+      touchRad[t.identifier]={rx:t.radiusX||0,ry:t.radiusY||0,x:t.clientX,y:t.clientY,t:Date.now()};
+    }
+  }
+  function clearTouchMeta(e){
+    if(!e.changedTouches) return;
+    for(var i=0;i<e.changedTouches.length;i++) delete touchRad[e.changedTouches[i].identifier];
+  }
+  window.addEventListener('touchstart',readTouchMeta,{capture:true,passive:true});
+  window.addEventListener('touchmove',readTouchMeta,{capture:true,passive:true});
+  window.addEventListener('touchend',clearTouchMeta,{capture:true,passive:true});
+  window.addEventListener('touchcancel',clearTouchMeta,{capture:true,passive:true});
+
+  function nearestTouchRad(x,y){
+    var best=null, bestD=9999;
+    Object.keys(touchRad).forEach(function(k){
+      var tr=touchRad[k], d=Math.abs(tr.x-x)+Math.abs(tr.y-y);
+      if(d<bestD&&d<48){ bestD=d; best=tr; }
+    });
+    return best;
+  }
   function isBigContact(e){
     var w=e.width||0, h=e.height||0;
-    /* Pada Redmi Pad SE / tablet Android, ujung stylus halus <= 24px, telapak/sisi tangan >= 32px */
-    if(w>=32||h>=32||(w*h)>=950) return true;
-    /* Rasio sangat pipih/lebar khas sisi telapak tangan */
-    if((w>=24||h>=24)&&(w+h)>=46) return true;
+    /* Ambang PointerEvent (CSS px): ujung stylus halus biasanya <= 18px, telapak/sisi tangan >= 26px */
+    if(w>=26||h>=26||(w*h)>=620) return true;
+    /* Cek juga TouchEvent radiusX/radiusY (diameter = 2*radius) */
+    var tr=nearestTouchRad(e.clientX,e.clientY);
+    if(tr&&(tr.rx>=15||tr.ry>=15||(tr.rx*tr.ry)>=200)) return true;
     return false;
   }
+  function isLowerPalm(e){
+    /* Jika ada 2+ sentuhan aktif bersamaan (telapak + stylus), sentuhan yang jauh lebih rendah di layar (>= 45px di bawah titik lain) adalah telapak */
+    var ids=Object.keys(active);
+    if(ids.length<2) return false;
+    var minY=99999;
+    ids.forEach(function(id){ if(active[id].y<minY) minY=active[id].y; });
+    return (e.clientY-minY)>=45;
+  }
   function flashHit(){
-    if(Date.now()-hitT<350) return; hitT=Date.now();
+    if(Date.now()-hitT<300) return; hitT=Date.now();
     Array.prototype.forEach.call(document.querySelectorAll('.palmbtn'),function(b){
-      b.classList.add('hit'); setTimeout(function(){ b.classList.remove('hit'); },320);
+      b.classList.add('hit'); setTimeout(function(){ b.classList.remove('hit'); },300);
     });
   }
   function label(){
-    if(mode==='smart') return '🖐️ Palm: Redmi Pad SE';
+    if(mode==='pad') return '🖐️ Palm: Bantalan';
+    if(mode==='smart') return '🖐️ Palm: Otomatis';
     if(mode==='strict') return '🖊️ Palm: Active Pen';
     return '✋ Palm: Mati';
   }
   function title(){
-    if(mode==='smart') return 'Palm Rejection aktif untuk Redmi Pad SE & stylus universal (menolak telapak tangan). Klik untuk ganti mode.';
-    if(mode==='strict') return 'Mode ketat: hanya menerima stylus aktif (pen) & mouse, menolak semua sentuhan jari/telapak. Klik untuk ganti mode.';
+    if(mode==='pad') return 'Bantalan Telapak aktif (100% anti-telapak untuk Redmi Pad SE) + filter sentuhan otomatis. Klik untuk ganti mode.';
+    if(mode==='smart') return 'Filter ukuran sentuhan + multi-touch aktif tanpa bantalan. Klik untuk ganti mode.';
+    if(mode==='strict') return 'Hanya menerima stylus aktif (pen) & mouse, menolak semua sentuhan jari/telapak. Klik untuk ganti mode.';
     return 'Palm Rejection nonaktif (semua sentuhan diterima). Klik untuk mengaktifkan.';
+  }
+  function syncPad(){
+    var want=mode==='pad'&&quiz&&quiz.lj&&!quiz.done;
+    document.body.classList.toggle('palmpad-on',!!want);
+    if(!want){ if(padEl){ padEl.remove(); padEl=null; } return; }
+    if(!padEl){
+      padEl=document.createElement('div');
+      padEl.className='palmpad';
+      padEl.setAttribute('role','region');
+      padEl.setAttribute('aria-label','Bantalan pelindung telapak tangan');
+      padEl.innerHTML='<div class="palmpad-bar"><span class="palmpad-grip" aria-hidden="true"></span><span>🖐️ Bantalan Telapak (geser naik/turun)</span><button type="button" class="palmpad-close" data-pclose="1">Sembunyikan</button></div><div class="palmpad-body">Letakkan telapak tangan dengan nyaman di area ini — sentuhan di sini 100% diblokir.</div>';
+      /* Blokir TOTAL semua sentuhan di area bantalan agar tidak pernah scroll/klik/mencoret */
+      ['touchstart','touchmove','touchend','pointerdown','pointermove','pointerup'].forEach(function(ev){
+        padEl.addEventListener(ev,function(e){
+          if(e.target&&e.target.closest&&e.target.closest('.palmpad-bar')) return;
+          e.preventDefault(); e.stopPropagation();
+          if(ev==='pointerdown'||ev==='touchstart') flashHit();
+        },{passive:false});
+      });
+      var bar=padEl.querySelector('.palmpad-bar'), dragId=null, y0=0, h0=padH;
+      bar.addEventListener('click',function(e){
+        if(e.target&&e.target.getAttribute('data-pclose')){
+          mode='smart'; try{ localStorage.setItem(KEY,mode); }catch(err){}
+          paint(); syncPad();
+          infoToast('Bantalan disembunyikan (Filter Palm Otomatis tetap aktif)');
+        }
+      });
+      bar.addEventListener('pointerdown',function(e){
+        if(e.target&&e.target.getAttribute('data-pclose')) return;
+        e.preventDefault(); dragId=e.pointerId; y0=e.clientY; h0=padH;
+        try{ bar.setPointerCapture(dragId); }catch(err){}
+      });
+      bar.addEventListener('pointermove',function(e){
+        if(e.pointerId!==dragId) return;
+        e.preventDefault();
+        var dy=y0-e.clientY, vh=window.innerHeight||800;
+        padH=Math.round(Math.max(10,Math.min(55,h0+(dy/vh)*100)));
+        padEl.style.height=padH+'dvh';
+      });
+      function endDrag(e){
+        if(e.pointerId!==dragId) return; dragId=null;
+        try{ localStorage.setItem(HKEY,String(padH)); }catch(err){}
+      }
+      bar.addEventListener('pointerup',endDrag);
+      bar.addEventListener('pointercancel',endDrag);
+      document.body.appendChild(padEl);
+    }
+    padEl.style.height=padH+'dvh';
   }
   function paint(){
     Array.prototype.forEach.call(document.querySelectorAll('.palmbtn'),function(b){
@@ -1362,17 +1522,21 @@ var PALM=(function(){
     });
   }
   function cycle(){
-    mode=mode==='smart'?'strict':mode==='strict'?'off':'smart';
+    mode=mode==='pad'?'smart':mode==='smart'?'strict':mode==='strict'?'off':'pad';
     try{ localStorage.setItem(KEY,mode); }catch(e){}
-    paint();
-    infoToast(mode==='smart'?'Palm Rejection aktif (Redmi Pad SE / Stylus Universal)':mode==='strict'?'Palm Rejection ketat (Hanya Active Pen / Mouse)':'Palm Rejection dimatikan');
+    paint(); syncPad();
+    infoToast(mode==='pad'?'Bantalan Telapak aktif — letakkan telapak di area bawah (geser naik/turun)':mode==='smart'?'Palm Rejection Otomatis aktif (tanpa bantalan)':mode==='strict'?'Mode Active Pen: hanya stylus aktif & mouse':'Palm Rejection dimatikan');
   }
   function trackDown(e){
     if(e.pointerType==='pen'){ lastPen=Date.now(); ljLastPen=lastPen; }
-    if(e.pointerType==='touch') active[e.pointerId]={w:e.width||0,h:e.height||0,t:Date.now(),big:isBigContact(e)};
+    if(e.pointerType==='touch') active[e.pointerId]={w:e.width||0,h:e.height||0,x:e.clientX,y:e.clientY,t:Date.now(),big:isBigContact(e)};
+  }
+  function trackMove(e){
+    if(e.pointerType==='touch'&&active[e.pointerId]){ active[e.pointerId].x=e.clientX; active[e.pointerId].y=e.clientY; }
   }
   function trackUp(e){ delete active[e.pointerId]; }
   window.addEventListener('pointerdown',trackDown,{capture:true,passive:true});
+  window.addEventListener('pointermove',trackMove,{capture:true,passive:true});
   window.addEventListener('pointerup',trackUp,{capture:true,passive:true});
   window.addEventListener('pointercancel',trackUp,{capture:true,passive:true});
 
@@ -1382,12 +1546,9 @@ var PALM=(function(){
     if(e.pointerType!=='touch') return true;
     if(mode==='strict'){ flashHit(); return false; }
     if(Date.now()-lastPen<3000){ flashHit(); return false; }
-    if(mode==='smart'){
-      if(isBigContact(e)){ flashHit(); return false; }
-      /* Jika ada 3+ sentuhan serentak (telapak menempel lebar), tolak */
-      var ids=Object.keys(active);
-      if(ids.length>=3){ flashHit(); return false; }
-      /* Di Buku Soal: bila mode smart aktif, ujung stylus halus diizinkan saat 'Coret pakai jari' menyala; bila mati, jari menggulir normal */
+    if(mode==='pad'||mode==='smart'){
+      if(isBigContact(e)||isLowerPalm(e)){ flashHit(); return false; }
+      if(Object.keys(active).length>=3){ flashHit(); return false; }
       if(requireFingerInBook&&!quiz.bfinger) return false;
       return true;
     }
@@ -1395,14 +1556,13 @@ var PALM=(function(){
     return true;
   }
   function becamePalm(e,startTs){
-    if(mode!=='smart'||e.pointerType!=='touch') return false;
-    /* Jika dalam 140ms pertama area sentuhan melebar menjadi telapak tangan, batalkan stroke! */
-    if(Date.now()-startTs<=140&&isBigContact(e)){ flashHit(); return true; }
+    if((mode!=='pad'&&mode!=='smart')||e.pointerType!=='touch') return false;
+    if(Date.now()-startTs<=180&&(isBigContact(e)||isLowerPalm(e))){ flashHit(); return true; }
     return false;
   }
   return {
     mode:function(){ return mode; },
-    label:label, title:title, paint:paint, cycle:cycle,
+    label:label, title:title, paint:paint, cycle:cycle, syncPad:syncPad,
     allowDown:allowDown, becamePalm:becamePalm, isBig:isBigContact,
     btnHtml:function(){ return '<button type="button" class="palmbtn" data-act="palm" data-pm="'+mode+'" title="'+title()+'">'+label()+'</button>'; }
   };
