@@ -829,6 +829,17 @@ footer{
   .chip{padding:5px 10px;font-size:13.5px}
 }
 
+
+/* Palm Rejection pill & subtle rejected flash */
+.palmbtn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border:1.5px solid #14123F;border-radius:999px;background:#EEF6FF;color:#14123F;font:700 13px/1 inherit;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,transform .12s}
+.palmbtn[data-pm="smart"]{background:#E6F7EE;border-color:#0F7A53;color:#0B5C3E}
+.palmbtn[data-pm="strict"]{background:#EDE9FE;border-color:#5B46FF;color:#3B2FA8}
+.palmbtn[data-pm="off"]{background:#F3F4F6;border-color:#9CA3AF;color:#4B5563}
+.palmbtn.hit{transform:scale(1.04);box-shadow:0 0 0 3px rgba(15,122,83,.28)}
+[data-theme="dark"] .palmbtn[data-pm="smart"]{background:#0E332A;border-color:#34D399;color:#A7F3D0}
+[data-theme="dark"] .palmbtn[data-pm="strict"]{background:#25205A;border-color:#8B7CFF;color:#DDD6FE}
+[data-theme="dark"] .palmbtn[data-pm="off"]{background:#23204F;border-color:#4A4496;color:#A7A3D1}
+
 </style>
 </head>
 <body>
@@ -1316,6 +1327,87 @@ function ljSheet(q,ro){
 }
 
 /* ---------- coretan di buku soal (garis bawah, lingkaran, oret-oretan) ---------- */
+
+/* ---------- Palm Rejection Multi-Layer (Redmi Pad SE / Universal Stylus + Active Pen) ---------- */
+var PALM=(function(){
+  var KEY='andromeda-palm-mode', mode='smart', active={}, lastPen=0, hitT=0;
+  try{ var sv=localStorage.getItem(KEY); if(sv==='smart'||sv==='strict'||sv==='off') mode=sv; }catch(e){}
+  function isBigContact(e){
+    var w=e.width||0, h=e.height||0;
+    /* Pada Redmi Pad SE / tablet Android, ujung stylus halus <= 24px, telapak/sisi tangan >= 32px */
+    if(w>=32||h>=32||(w*h)>=950) return true;
+    /* Rasio sangat pipih/lebar khas sisi telapak tangan */
+    if((w>=24||h>=24)&&(w+h)>=46) return true;
+    return false;
+  }
+  function flashHit(){
+    if(Date.now()-hitT<350) return; hitT=Date.now();
+    Array.prototype.forEach.call(document.querySelectorAll('.palmbtn'),function(b){
+      b.classList.add('hit'); setTimeout(function(){ b.classList.remove('hit'); },320);
+    });
+  }
+  function label(){
+    if(mode==='smart') return '🖐️ Palm: Redmi Pad SE';
+    if(mode==='strict') return '🖊️ Palm: Active Pen';
+    return '✋ Palm: Mati';
+  }
+  function title(){
+    if(mode==='smart') return 'Palm Rejection aktif untuk Redmi Pad SE & stylus universal (menolak telapak tangan). Klik untuk ganti mode.';
+    if(mode==='strict') return 'Mode ketat: hanya menerima stylus aktif (pen) & mouse, menolak semua sentuhan jari/telapak. Klik untuk ganti mode.';
+    return 'Palm Rejection nonaktif (semua sentuhan diterima). Klik untuk mengaktifkan.';
+  }
+  function paint(){
+    Array.prototype.forEach.call(document.querySelectorAll('.palmbtn'),function(b){
+      b.textContent=label(); b.setAttribute('data-pm',mode); b.title=title();
+    });
+  }
+  function cycle(){
+    mode=mode==='smart'?'strict':mode==='strict'?'off':'smart';
+    try{ localStorage.setItem(KEY,mode); }catch(e){}
+    paint();
+    infoToast(mode==='smart'?'Palm Rejection aktif (Redmi Pad SE / Stylus Universal)':mode==='strict'?'Palm Rejection ketat (Hanya Active Pen / Mouse)':'Palm Rejection dimatikan');
+  }
+  function trackDown(e){
+    if(e.pointerType==='pen'){ lastPen=Date.now(); ljLastPen=lastPen; }
+    if(e.pointerType==='touch') active[e.pointerId]={w:e.width||0,h:e.height||0,t:Date.now(),big:isBigContact(e)};
+  }
+  function trackUp(e){ delete active[e.pointerId]; }
+  window.addEventListener('pointerdown',trackDown,{capture:true,passive:true});
+  window.addEventListener('pointerup',trackUp,{capture:true,passive:true});
+  window.addEventListener('pointercancel',trackUp,{capture:true,passive:true});
+
+  function allowDown(e,requireFingerInBook){
+    if(e.pointerType==='pen'){ lastPen=Date.now(); ljLastPen=lastPen; return true; }
+    if(e.pointerType==='mouse') return true;
+    if(e.pointerType!=='touch') return true;
+    if(mode==='strict'){ flashHit(); return false; }
+    if(Date.now()-lastPen<3000){ flashHit(); return false; }
+    if(mode==='smart'){
+      if(isBigContact(e)){ flashHit(); return false; }
+      /* Jika ada 3+ sentuhan serentak (telapak menempel lebar), tolak */
+      var ids=Object.keys(active);
+      if(ids.length>=3){ flashHit(); return false; }
+      /* Di Buku Soal: bila mode smart aktif, ujung stylus halus diizinkan saat 'Coret pakai jari' menyala; bila mati, jari menggulir normal */
+      if(requireFingerInBook&&!quiz.bfinger) return false;
+      return true;
+    }
+    if(requireFingerInBook&&!quiz.bfinger) return false;
+    return true;
+  }
+  function becamePalm(e,startTs){
+    if(mode!=='smart'||e.pointerType!=='touch') return false;
+    /* Jika dalam 140ms pertama area sentuhan melebar menjadi telapak tangan, batalkan stroke! */
+    if(Date.now()-startTs<=140&&isBigContact(e)){ flashHit(); return true; }
+    return false;
+  }
+  return {
+    mode:function(){ return mode; },
+    label:label, title:title, paint:paint, cycle:cycle,
+    allowDown:allowDown, becamePalm:becamePalm, isBig:isBigContact,
+    btnHtml:function(){ return '<button type="button" class="palmbtn" data-act="palm" data-pm="'+mode+'" title="'+title()+'">'+label()+'</button>'; }
+  };
+})();
+
 var BK_W=560, BK_INK='#4B4F66', bkRO=null;
 /* soal digambar dengan lebar tetap lalu diperbesar/diperkecil, jadi coretan tetap pas di atas teksnya */
 function ljBookItem(q,it,i,prevP,ro){
@@ -1335,7 +1427,8 @@ function bkToolbar(q){
     '<button type="button" data-act="bktool" data-v="pen" aria-pressed="'+(t==='pen')+'"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Pensil</button>'+
     '<button type="button" data-act="bktool" data-v="erase" aria-pressed="'+(t==='erase')+'"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20h11M5.6 14.6l8.5-8.5a2 2 0 0 1 2.8 0l1 1a2 2 0 0 1 0 2.8L11 16.8H7.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Penghapus</button>'+
     '<button type="button" data-act="bkundo"'+((q.bundo||[]).length?'':' disabled')+'><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Batalkan</button>'+
-    '<button type="button" data-act="bkfinger" aria-pressed="'+(!!q.bfinger)+'" title="Nyalakan kalau mencoret pakai jari">Coret pakai jari</button>'+
+    '<button type="button" data-act="bkfinger" aria-pressed="'+(!!q.bfinger)+'" title="Nyalakan kalau mencoret buku soal dengan stylus universal / jari">Coret buku (stylus/jari)</button>'+
+    PALM.btnHtml()+
     (q.simS==='sains'?'<button type="button" data-act="ljshort" aria-pressed="'+shOn(q)+'" title="Sembunyikan soal, sisakan kalimat terakhir"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'+(shOn(q)?'Tampilkan soal lengkap':'Kalimat terakhir saja')+'</button>':'')+'</div>';
 }
 function bkFit(){
@@ -1351,24 +1444,29 @@ function bkDraw(cv,strokes){
   (strokes||[]).forEach(function(st){ if(st.length<2) return; x.beginPath(); x.moveTo(st[0]*k,st[1]*k); if(st.length===2) x.lineTo(st[0]*k+.1,st[1]*k); for(var j=2;j<st.length;j+=2) x.lineTo(st[j]*k,st[j+1]*k); x.stroke(); });
 }
 function bkBind(cv,i){
-  var cur=null, pid=null, penAt=0;
+  var cur=null, pid=null, penAt=0, startTs=0;
   function pt(e){ var r=cv.getBoundingClientRect(), s=BK_W/r.width; return [Math.round((e.clientX-r.left)*s*10)/10, Math.round((e.clientY-r.top)*s*10)/10]; }
   function erase(p){ var L=quiz.bink[i]||[], n=L.length;
     quiz.bink[i]=L.filter(function(st){ for(var j=0;j<st.length;j+=2){ var dx=st[j]-p[0], dy=st[j+1]-p[1]; if(dx*dx+dy*dy<144) return false; } return true; });
     if(quiz.bink[i].length!==n){ bkDraw(cv,quiz.bink[i]); bkMark(i); } }
-  /* stylus menulis, jari menggulir; di iPad stylus dikenali dari touchType */
-  cv.addEventListener('touchstart',function(e){ var t=e.touches[0]; if(quiz&&(quiz.bfinger||(t&&t.touchType==='stylus')||Date.now()-penAt<120)) e.preventDefault(); },{passive:false});
+  function cancelStroke(){
+    if(cur&&quiz.bink[i]){ var idx=quiz.bink[i].indexOf(cur); if(idx>-1) quiz.bink[i].splice(idx,1); bkDraw(cv,quiz.bink[i]); bkMark(i); }
+    pid=null; cur=null;
+  }
+  /* stylus menulis, jari menggulir; palm rejection menolak telapak besar di Redmi Pad SE */
+  cv.addEventListener('touchstart',function(e){ var t=e.touches[0]; if(quiz&&(quiz.bfinger||(t&&t.touchType==='stylus')||Date.now()-penAt<120)){ if(!(t&&t.radiusX>=16&&t.radiusY>=16&&PALM.mode()==='smart')) e.preventDefault(); } },{passive:false});
   cv.addEventListener('pointerdown',function(e){
     if(!quiz||quiz.done) return;
     if(e.pointerType==='pen'){ penAt=Date.now(); ljLastPen=Date.now(); }
-    if(e.pointerType==='touch'&&(!quiz.bfinger||Date.now()-ljLastPen<2000)) return;
-    if(pid!==null) return; e.preventDefault(); pid=e.pointerId; try{cv.setPointerCapture(pid);}catch(err){}
+    if(!PALM.allowDown(e,true)) return;
+    if(pid!==null) return; e.preventDefault(); pid=e.pointerId; startTs=Date.now(); try{cv.setPointerCapture(pid);}catch(err){}
     var p=pt(e); quiz.bink[i]=quiz.bink[i]||[];
     if((quiz.btool||'pen')==='erase'){ cur=null; erase(p); return; }
     cur=[p[0],p[1]]; quiz.bink[i].push(cur); bkDraw(cv,quiz.bink[i]);
   });
   cv.addEventListener('pointermove',function(e){
     if(e.pointerId!==pid) return; if(e.pointerType==='pen') ljLastPen=Date.now();
+    if(PALM.becamePalm(e,startTs)){ cancelStroke(); return; }
     var evs=e.getCoalescedEvents?e.getCoalescedEvents():[e]; if(!evs.length) evs=[e];
     if(!cur){ evs.forEach(function(ev){ erase(pt(ev)); }); return; }
     var x=cv.getContext('2d'), k=cv.width/BK_W; x.setTransform(1,0,0,1,0,0); x.lineCap='round'; x.lineJoin='round'; x.strokeStyle=BK_INK; x.lineWidth=2.2*k; x.globalAlpha=.9;
@@ -1406,7 +1504,7 @@ function bkClear(i){
 function ljView(){
   var q=quiz, c=ljAnswered(q), prevP=null;
   var h='<div class="ljtop"><button class="btn small" data-act="simexit">Keluar</button><h1>'+esc(q.cn)+' · '+SUBJ_NAME[q.simS]+' <small>Mode lembar jawab</small></h1>'+
-    '<span class="sw" id="sw" aria-label="Waktu berjalan">'+fmtTime(Date.now()-q.t0)+'</span><span class="ljcount" id="ljcount">'+c.a+'/'+q.items.length+' disilang</span><button class="btn primary small" data-act="simsubmit">Kumpulkan</button></div>';
+    '<span class="sw" id="sw" aria-label="Waktu berjalan">'+fmtTime(Date.now()-q.t0)+'</span>'+PALM.btnHtml()+'<span class="ljcount" id="ljcount">'+c.a+'/'+q.items.length+' disilang</span><button class="btn primary small" data-act="simsubmit">Kumpulkan</button></div>';
   if(q.cf) h+='<div class="ljmodal">'+simConfirm()+'</div>';
   h+='<div class="ljwrap"><section class="ljbook" id="ljbook" aria-label="Buku soal"><h2>Buku soal</h2><p class="ljtip">Baca soalnya di sini. Boleh digaris bawahi, dilingkari, atau dicoret pakai stylus'+(q.simS==='math'?', dan ada ruang oret-oretan di bawah setiap soal':'')+'. Jawabannya disilang (X) di lembar jawab.</p>'+bkToolbar(q)+'<div class="bkbody'+(q.bfinger?' finger':'')+(q.simS==='sains'&&shOn(q)?' bkshort':'')+'">';
   q.items.forEach(function(it,i){ h+=ljBookItem(q,it,i,prevP,false); prevP=it.p||null; });
@@ -1451,18 +1549,22 @@ function ljUpdate(i,cv){
   simPersist();
 }
 function ljBind(cv,i){
-  var cur=null, pid=null;
+  var cur=null, pid=null, startTs=0;
   function pt(e){ var r=cv.getBoundingClientRect(); return [Math.round((e.clientX-r.left)/r.width*1000)/1000, Math.round((e.clientY-r.top)/r.height*1000)/1000]; }
   function seg(a,b){ var s=ljCanvasSize(cv), x=cv.getContext('2d'); x.setTransform(1,0,0,1,0,0); x.lineCap='round'; x.strokeStyle='#1B2A78'; x.lineWidth=2.6*s.d; x.beginPath(); x.moveTo(a[0]*cv.width,a[1]*cv.height); x.lineTo(b[0]*cv.width+(a[0]===b[0]&&a[1]===b[1]?0.1:0),b[1]*cv.height); x.stroke(); }
+  function cancelStroke(){
+    if(cur&&quiz.ink[i]){ var idx=quiz.ink[i].indexOf(cur); if(idx>-1) quiz.ink[i].splice(idx,1); ljDraw(cv,quiz.ink[i]); ljUpdate(i,cv); }
+    pid=null; cur=null;
+  }
   cv.addEventListener('pointerdown',function(e){
-    if(e.pointerType==='pen') ljLastPen=Date.now();
-    else if(e.pointerType==='touch'&&Date.now()-ljLastPen<2000) return; /* abaikan telapak tangan saat memakai stylus */
+    if(!PALM.allowDown(e,false)) return;
     if(pid!==null) return;
-    e.preventDefault(); pid=e.pointerId; try{cv.setPointerCapture(pid);}catch(err){}
+    e.preventDefault(); pid=e.pointerId; startTs=Date.now(); try{cv.setPointerCapture(pid);}catch(err){}
     var p=pt(e); cur=[p[0],p[1]]; quiz.ink[i]=quiz.ink[i]||[]; quiz.ink[i].push(cur); seg(p,p);
   });
   cv.addEventListener('pointermove',function(e){
     if(e.pointerId!==pid||!cur) return; if(e.pointerType==='pen') ljLastPen=Date.now();
+    if(PALM.becamePalm(e,startTs)){ cancelStroke(); return; }
     var evs=e.getCoalescedEvents?e.getCoalescedEvents():[e]; if(!evs.length) evs=[e];
     evs.forEach(function(ev){ var p=pt(ev), lx=cur[cur.length-2], ly=cur[cur.length-1], r=cv.getBoundingClientRect();
       if(Math.abs((p[0]-lx)*r.width)+Math.abs((p[1]-ly)*r.height)<1.5) return; seg([lx,ly],p); cur.push(p[0],p[1]); });
@@ -4245,6 +4347,7 @@ document.addEventListener('click',function(e){
     case 'ljgo': var tq=document.getElementById('ljq-'+el.getAttribute('data-i')); if(tq) tq.scrollIntoView({behavior:'smooth',block:'start'}); break;
     case 'ljsize': quiz.ljBig=!quiz.ljBig; render(false); break;
     case 'bktool': quiz.btool=el.getAttribute('data-v'); Array.prototype.forEach.call(document.querySelectorAll('[data-act="bktool"]'),function(b){b.setAttribute('aria-pressed',String(b===el));}); break;
+    case 'palm': PALM.cycle(); break;
     case 'bkfinger': quiz.bfinger=!quiz.bfinger; el.setAttribute('aria-pressed',String(!!quiz.bfinger)); var bb=document.querySelector('.bkbody'); if(bb) bb.classList.toggle('finger',!!quiz.bfinger); break;
     case 'bkundo': bkUndo(); break;
     case 'bkclr': bkClear(+el.getAttribute('data-i')); break;

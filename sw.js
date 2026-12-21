@@ -1,4 +1,4 @@
-const CACHE = 'andromeda-2026-v4';
+const CACHE = 'andromeda-2026-v5';
 const ASSETS = [
   '/',
   '/index.html',
